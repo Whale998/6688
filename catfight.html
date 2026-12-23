@@ -33,7 +33,6 @@
   .screen { display: none; position: relative; z-index: 2; }
   .screen.active { display: block; }
 
-  /* 主界面 / 选猫 / 规则 */
   .center-panel {
     min-height: 590px;
     display: flex;
@@ -120,7 +119,6 @@
   .rule-card h3 { color: #f1e4c4; margin-bottom: 6px; font-size: 17px; }
   .rule-card p { color: #a79c80; font-size: 13px; line-height: 1.5; }
 
-  /* 战斗界面 */
   .battle-top {
     display: flex;
     justify-content: space-between;
@@ -209,7 +207,6 @@
 </head>
 <body>
 <div class="shell">
-  <!-- 主界面 -->
   <div class="screen active" id="homeScreen">
     <div class="center-panel">
       <h1 class="home-title">老吴喵斗</h1>
@@ -219,7 +216,6 @@
     </div>
   </div>
 
-  <!-- 选猫 -->
   <div class="screen" id="selectScreen">
     <div class="center-panel" style="justify-content:flex-start;padding-top:26px;">
       <div class="pick-title">选择你的猫</div>
@@ -229,7 +225,6 @@
     </div>
   </div>
 
-  <!-- 选规则 -->
   <div class="screen" id="ruleScreen">
     <div class="center-panel">
       <div class="pick-title" id="ruleTitle">选择赛制</div>
@@ -248,7 +243,6 @@
     </div>
   </div>
 
-  <!-- 战斗 -->
   <div class="screen" id="battleScreen">
     <div class="battle-top">
       <div class="battle-title">老吴喵斗</div>
@@ -285,7 +279,6 @@
     </div>
   </div>
 
-  <!-- 结算弹窗 -->
   <div class="overlay" id="overlay">
     <div class="modal">
       <h2 id="mTitle"></h2>
@@ -302,11 +295,11 @@ const ctx = canvas.getContext('2d');
 function resizeCanvas() {
   const rect = canvas.getBoundingClientRect();
   const dpr = window.devicePixelRatio || 1;
-  canvas.width = rect.width * dpr;
-  canvas.height = rect.height * dpr;
+  canvas.width = Math.max(300, rect.width * dpr);
+  canvas.height = Math.max(200, rect.height * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  canvas._w = rect.width;
-  canvas._h = rect.height;
+  canvas._w = rect.width || 900;
+  canvas._h = rect.height || 430;
 }
 window.addEventListener('resize', resizeCanvas);
 
@@ -315,14 +308,14 @@ const CAT_TYPES = [
     id: 'orange', name: '橘猫', color: '#d98532', color2: '#f1c27d', dark: '#7c4214',
     hp: 115, atk: 13, speed: 2.1, weight: 1.4,
     style: '重装霸体',
-    spec: '重击带霸体，格挡反伤；必杀：肉弹老吴冲撞',
+    spec: '重击带霸气，格挡反伤；必杀：肉弹老吴冲撞',
     ultName: '肉弹老吴冲撞'
   },
   {
     id: 'calico', name: '三花猫', color: '#e8dcc8', color2: '#d86a3a', color3: '#3b3530', dark: '#7a6a55',
     hp: 96, atk: 11, speed: 2.6, weight: 1.0,
     style: '中距干扰',
-    spec: '轻击放飞毛线球减速；必杀：三花乱舞（分身围咬眩晕）',
+    spec: '轻击放毛线球减速；必杀：三花乱舞（分身围咬眩晕）',
     ultName: '三花乱舞'
   },
   {
@@ -388,7 +381,7 @@ function drawCatPreview(c, cat) {
   x.clearRect(0, 0, w, h);
   x.save();
   x.translate(w/2, h/2 + 8);
-  drawCatShape(x, 0, 0, 1.15, cat, 'idle', 0, false);
+  drawCatShape(x, 0, 0, 1.0, cat, 'idle', 0, false, 1, 0);
   x.restore();
 }
 
@@ -402,7 +395,11 @@ function startFight(total) {
 }
 
 function startRound() {
-  const enemyCat = CAT_TYPES[Math.floor(Math.random() * CAT_TYPES.length)];
+  resizeCanvas();
+  let enemyCat = CAT_TYPES[Math.floor(Math.random() * CAT_TYPES.length)];
+  if (enemyCat.id === selectedCat.id) {
+    enemyCat = CAT_TYPES[(CAT_TYPES.indexOf(enemyCat) + 1) % CAT_TYPES.length];
+  }
   G = {
     w: canvas._w || 900,
     h: canvas._h || 430,
@@ -411,6 +408,7 @@ function startRound() {
     e: createFighter(enemyCat, (canvas._w || 900) - 180, false),
     particles: [],
     floats: [],
+    projectiles: [],
     shake: 0,
     over: false,
     roundNum,
@@ -421,7 +419,7 @@ function startRound() {
   document.getElementById('roundInfo').textContent = `第 ${roundNum} 局 · ${matchTotal === 1 ? '单局' : 'BO3'}`;
   lastTime = performance.now();
   if (rafId) cancelAnimationFrame(rafId);
-  loop(lastTime);
+  rafId = requestAnimationFrame(loop);
 }
 
 function createFighter(cat, x, isPlayer) {
@@ -432,17 +430,14 @@ function createFighter(cat, x, isPlayer) {
     state: 'idle', stateTime: 0,
     onGround: true,
     attacking: null,
-    hitDone: false,
     block: false,
     invuln: 0,
     stun: 0,
     isPlayer,
     charge: false,
     ult: null,
-    combo: 0,
-    lastHitTime: 0,
     flash: 0,
-    scale: 1
+    aiTimer: 0
   };
 }
 
@@ -493,10 +488,10 @@ function pAttack(type) {
   const p = G.p;
   if (p.stun > 0 || p.attacking || p.state === 'hit') return;
   p.charge = false;
-  p.attacking = { type, t: 0, startup: type === 'light' ? 0.08 : 0.18, active: type === 'light' ? 0.12 : 0.16, recovery: type === 'light' ? 0.14 : 0.28, done: false, hits: 0 };
+  p.attacking = { type, t: 0, startup: type === 'light' ? 0.08 : 0.18, active: type === 'light' ? 0.12 : 0.16, recovery: type === 'light' ? 0.14 : 0.28, hitDone: false };
   p.state = 'attack';
-  p.hitDone = false;
 }
+
 function pDodge() {
   const p = G.p;
   if (p.stun > 0 || p.attacking || p.invuln > 0) return;
@@ -505,17 +500,17 @@ function pDodge() {
   p.invuln = 0.22;
   p.vx = -p.facing * (p.cat.id === 'cow' ? 7.5 : 5.5);
 }
+
 function pUlt() {
   const p = G.p;
   if (p.energy < 100 || p.attacking || p.stun > 0 || p.ult) return;
   p.energy = 0;
-  p.ult = { t: 0, phase: 'start', done: false };
+  p.ult = { t: 0, phase: 'start', done: false, hits: 0 };
   p.state = 'ult';
   p.invuln = 0.5;
   updateBattleHUD();
 }
 
-// 主循环
 function loop(now) {
   const dt = Math.min(0.033, (now - lastTime) / 1000 || 0.016);
   lastTime = now;
@@ -534,6 +529,7 @@ function update(dt) {
   updateFighter(G.e, dt, false);
   aiUpdate(G.e, dt);
   checkCombat();
+  updateProjectiles(dt);
   updateParticles(dt);
   if (G.shake > 0) G.shake = Math.max(0, G.shake - dt * 30);
 }
@@ -542,30 +538,44 @@ function updateFighter(f, dt, isPlayer) {
   f.stateTime += dt;
   if (f.invuln > 0) f.invuln -= dt;
   if (f.flash > 0) f.flash -= dt;
-  if (f.stun > 0) { f.stun -= dt; if (f.stun <= 0 && f.state === 'hit') f.state = 'idle'; }
+  if (f.stun > 0) {
+    f.stun -= dt;
+    if (f.stun <= 0 && f.state === 'hit') f.state = 'idle';
+  }
 
   // 移动
-  if (!f.attacking && f.state !== 'dodge' && f.state !== 'ult' && f.stun <= 0 && !f.charge) {
+  if (!isPlayer && f.state === 'walk') {
+    // AI 自己在 aiUpdate 中设置 vx
+  } else if (!f.attacking && f.state !== 'dodge' && f.state !== 'ult' && f.stun <= 0 && !f.charge && !f.block) {
     let move = 0;
     if (isPlayer) {
       if (keys['KeyA'] || keys['ArrowLeft']) move -= 1;
       if (keys['KeyD'] || keys['ArrowRight']) move += 1;
       if ((keys['KeyW'] || keys['ArrowUp']) && f.onGround) { f.vy = -10.5; f.onGround = false; }
+      f.vx = move * f.cat.speed * 1.45;
+      if (move !== 0) {
+        f.facing = move > 0 ? 1 : -1;
+        f.state = 'walk';
+      } else if (f.state === 'walk') {
+        f.state = 'idle';
+      }
     }
-    f.vx = move * f.cat.speed * 60 * 0.05 * 60 / 60 * 0.55;
-    if (move !== 0) f.facing = move > 0 ? 1 : -1;
-    if (f.state === 'idle' && move !== 0) f.state = 'walk';
-    else if (f.state === 'walk' && move === 0) f.state = 'idle';
+  }
+
+  // 玩家格挡
+  if (isPlayer) {
+    if (f.block && f.state === 'idle') f.state = 'block';
+    if (!f.block && f.state === 'block') f.state = 'idle';
   }
 
   // 蓄力
   if (f.charge) {
     f.energy = Math.min(100, f.energy + 34 * dt);
     f.vx *= 0.8;
-    if (Math.random() < 0.15) spawnFloat(f.x, f.y - 70, '老吴!', '#ffd369');
+    if (Math.random() < 0.15) spawnFloat(f.x, f.y - 100, '老吴!', '#ffd369');
   }
 
-  // 攻击帧推进
+  // 攻击推进
   if (f.attacking) {
     const a = f.attacking;
     a.t += dt;
@@ -574,11 +584,10 @@ function updateFighter(f, dt, isPlayer) {
     else if (a.t < a.startup + a.active + a.recovery) { f.vx *= 0.6; }
     else {
       f.attacking = null;
-      f.state = 'idle';
+      if (f.state === 'attack') f.state = 'idle';
     }
   }
 
-  // 闪避结束
   if (f.state === 'dodge' && f.stateTime > 0.26) {
     f.state = 'idle';
     f.vx = 0;
@@ -588,34 +597,22 @@ function updateFighter(f, dt, isPlayer) {
   f.x += f.vx;
   f.vy += 0.55;
   f.y += f.vy;
-  const ground = 0;
-  if (f.y >= ground) {
-    f.y = ground; f.vy = 0; f.onGround = true;
-  } else f.onGround = false;
+  if (f.y >= 0) { f.y = 0; f.vy = 0; f.onGround = true; }
+  else f.onGround = false;
 
-  // 边界
   const margin = 50;
   if (f.x < margin) f.x = margin;
   if (f.x > G.w - margin) f.x = G.w - margin;
 
-  // 自动面向
   const other = f === G.p ? G.e : G.p;
-  if (!f.attacking && f.state !== 'dodge' && f.state !== 'ult') {
+  if (!f.attacking && f.state !== 'dodge' && f.state !== 'ult' && !f.charge && f.stun <= 0) {
     f.facing = other.x >= f.x ? 1 : -1;
   }
 
-  // 必杀推进
   if (f.ult) updateUlt(f, other, dt);
 
-  // 被动
-  if (f.cat.id === 'orange' && f.block && f.state === 'block') {
-    // 反伤在 hit 里处理
-  }
-  if (f.cat.id === 'siamese' && f.state === 'block' && f.stateTime < 0.12) {
-    f.perfectBlock = true;
-  } else if (f.state !== 'block') {
-    f.perfectBlock = false;
-  }
+  if (f.cat.id === 'siamese' && f.state === 'block' && f.stateTime < 0.12) f.perfectBlock = true;
+  else if (f.state !== 'block') f.perfectBlock = false;
 }
 
 function aiUpdate(e, dt) {
@@ -624,66 +621,96 @@ function aiUpdate(e, dt) {
   const dist = Math.abs(p.x - e.x);
   const dir = p.x > e.x ? 1 : -1;
 
-  if (e.state === 'block' && Math.random() < 0.06) { e.state = 'idle'; return; }
-
-  if (dist > 170) {
-    e.vx = dir * e.cat.speed * 0.55;
-    e.state = 'walk';
-  } else if (dist > 80) {
-    if (Math.random() < 0.02) {
-      e.vx = dir * e.cat.speed * 0.4;
-    } else if (Math.random() < 0.012 && e.energy < 80) {
-      e.charge = true; e.state = 'charge';
-    } else {
-      e.vx = 0;
+  if (e.state === 'charge') {
+    if (e.energy >= 75 || Math.random() < 0.04) {
+      e.charge = false;
       e.state = 'idle';
     }
-  } else {
     e.vx = 0;
-    if (e.energy >= 100 && Math.random() < 0.05) {
+    return;
+  }
+  if (e.state === 'block') {
+    if (e.stateTime > 0.55 || Math.random() < 0.06) e.state = 'idle';
+    e.vx = 0;
+    return;
+  }
+  if (e.state === 'dodge') {
+    if (e.stateTime > 0.26) { e.state = 'idle'; e.vx = 0; }
+    return;
+  }
+
+  if (dist > 190) {
+    e.vx = dir * e.cat.speed * 1.1;
+    e.state = 'walk';
+    return;
+  }
+
+  if (dist > 95) {
+    e.vx = dir * e.cat.speed * 0.65;
+    e.state = 'walk';
+    if (e.energy >= 100 && Math.random() < 0.04) {
       e.energy = 0;
-      e.ult = { t: 0, phase: 'start', done: false };
+      e.ult = { t: 0, phase: 'start', done: false, hits: 0 };
       e.state = 'ult';
       e.invuln = 0.5;
       return;
     }
-    if (e.charge) { e.charge = false; e.state = 'idle'; }
-    const r = Math.random();
-    if (r < 0.25) {
-      e.attacking = { type: 'light', t: 0, startup: 0.1, active: 0.12, recovery: 0.2, hits: 0 };
-      e.state = 'attack';
-    } else if (r < 0.36) {
-      e.attacking = { type: 'heavy', t: 0, startup: 0.22, active: 0.16, recovery: 0.34, hits: 0 };
-      e.state = 'attack';
-    } else if (r < 0.48) {
+    if (Math.random() < 0.025 && e.energy < 85) {
+      e.charge = true;
+      e.state = 'charge';
+      e.vx = 0;
+      return;
+    }
+    if (Math.random() < 0.02) {
       e.state = 'block';
       e.stateTime = 0;
       e.vx = 0;
-    } else if (r < 0.56) {
-      e.state = 'dodge'; e.stateTime = 0;
-      e.invuln = 0.22;
-      e.vx = -dir * 5;
+      return;
     }
+    return;
+  }
+
+  e.vx = 0;
+  if (e.energy >= 100 && Math.random() < 0.08) {
+    e.energy = 0;
+    e.ult = { t: 0, phase: 'start', done: false, hits: 0 };
+    e.state = 'ult';
+    e.invuln = 0.5;
+    return;
+  }
+
+  const r = Math.random();
+  if (r < 0.28) {
+    e.attacking = { type: 'light', t: 0, startup: 0.09, active: 0.12, recovery: 0.18, hitDone: false };
+    e.state = 'attack';
+  } else if (r < 0.40) {
+    e.attacking = { type: 'heavy', t: 0, startup: 0.2, active: 0.16, recovery: 0.3, hitDone: false };
+    e.state = 'attack';
+  } else if (r < 0.52) {
+    e.state = 'block';
+    e.stateTime = 0;
+  } else if (r < 0.62) {
+    e.state = 'dodge';
+    e.stateTime = 0;
+    e.invuln = 0.22;
+    e.vx = -dir * 5;
+  } else {
+    e.state = 'idle';
   }
 }
 
 function checkCombat() {
   const p = G.p, e = G.e;
-  // 玩家攻击判定
   if (p.attacking && !p.attacking.hitDone) {
     const a = p.attacking;
     if (a.t >= a.startup && a.t <= a.startup + a.active) {
-      if (tryHit(p, e, a.type)) {
-        a.hitDone = true;
-      }
+      if (tryHit(p, e, a.type)) a.hitDone = true;
     }
   }
   if (e.attacking && !e.attacking.hitDone) {
     const a = e.attacking;
     if (a.t >= a.startup && a.t <= a.startup + a.active) {
-      if (tryHit(e, p, a.type)) {
-        a.hitDone = true;
-      }
+      if (tryHit(e, p, a.type)) a.hitDone = true;
     }
   }
 }
@@ -694,6 +721,21 @@ function tryHit(att, def, type) {
   const dist = Math.abs(dx);
   const dirOk = Math.sign(dx) === att.facing || dist < 45;
   const yClose = Math.abs(att.y - def.y) < 55;
+
+  // 三花轻击：放毛线球（飞行道具）
+  if (att.cat.id === 'calico' && type === 'light') {
+    if (!att.attacking.projectileSent) {
+      att.attacking.projectileSent = true;
+      G.projectiles.push({
+        x: att.x + att.facing * 34,
+        y: G.groundY - 40,
+        vx: att.facing * 8,
+        owner: att
+      });
+    }
+    return false;
+  }
+
   if (dist < reach && dirOk && yClose) {
     if (def.invuln > 0) return false;
     const energyBonus = 1 + (att.energy / 100) * 0.5;
@@ -703,10 +745,9 @@ function tryHit(att, def, type) {
     if (def.state === 'block' && def.facing !== att.facing) {
       blocked = true;
       if (def.cat.id === 'siamese' && def.perfectBlock) {
-        // 完美格挡反击
         att.stun = 0.45; att.state = 'hit';
         dmg = 0;
-        spawnFloat(def.x, def.y - 80, '完美格挡!', '#7fd6ff');
+        spawnFloat(def.x, def.y - 100, '完美格挡!', '#7fd6ff');
         def.energy = Math.min(100, def.energy + 25);
         def.perfectBlock = false;
       } else if (type === 'light') {
@@ -715,12 +756,12 @@ function tryHit(att, def, type) {
         dmg *= 0.25;
         att.energy = Math.min(100, att.energy + 8);
       }
-      spawnFx(def.x, def.y - 45, 'block');
+      spawnFx(def.x, G.groundY - 50, 'block');
     }
 
     if (!blocked && def.cat.id === 'orange' && def.state === 'block') {
       att.hp -= 4;
-      spawnFloat(att.x, att.y - 70, '-4 反伤', '#ff9a7a');
+      spawnFloat(att.x, att.y - 90, '-4 反伤', '#ff9a7a');
     }
 
     if (dmg > 0) {
@@ -728,8 +769,8 @@ function tryHit(att, def, type) {
       def.flash = 0.12;
       def.energy = Math.min(100, def.energy + 8);
       att.energy = Math.min(100, att.energy + 10);
-      spawnFloat(def.x, def.y - 70, `-${Math.round(dmg)}`, '#ff8a7a');
-      spawnFx(def.x, def.y - 45, type === 'heavy' ? 'heavy' : 'hit');
+      spawnFloat(def.x, G.groundY - 85, `-${Math.round(dmg)}`, '#ff8a7a');
+      spawnFx(def.x, G.groundY - 50, type === 'heavy' ? 'heavy' : 'hit');
       G.shake = type === 'heavy' ? 9 : 5;
       G.hitStop = type === 'heavy' ? 0.06 : 0.03;
       def.state = 'hit';
@@ -746,12 +787,32 @@ function tryHit(att, def, type) {
   return false;
 }
 
-// 必杀
+function updateProjectiles(dt) {
+  if (!G.projectiles.length) return;
+  G.projectiles.forEach(pr => {
+    pr.x += pr.vx;
+    const target = pr.owner === G.p ? G.e : G.p;
+    if (Math.abs(pr.x - target.x) < 34 && target.invuln <= 0) {
+      const dmg = pr.owner.cat.atk * 0.7 * (1 + pr.owner.energy / 100 * 0.3);
+      target.hp -= dmg;
+      target.state = 'hit';
+      target.stun = 0.2;
+      target.energy = Math.min(100, target.energy + 6);
+      spawnFloat(target.x, G.groundY - 85, `-${Math.round(dmg)}`, '#ffcf8a');
+      spawnFx(target.x, G.groundY - 50, 'hit');
+      pr.dead = true;
+      if (target.hp <= 0) endRound(pr.owner.isPlayer);
+      updateBattleHUD();
+    }
+    if (pr.x < 20 || pr.x > G.w - 20) pr.dead = true;
+  });
+  G.projectiles = G.projectiles.filter(p => !p.dead);
+}
+
 function updateUlt(f, other, dt) {
   const u = f.ult;
   u.t += dt;
   if (f.cat.id === 'orange') {
-    // 肉弹冲撞
     if (u.phase === 'start' && u.t > 0.18) { u.phase = 'dash'; u.t = 0; f.vx = f.facing * 14; f.invuln = 0.4; }
     if (u.phase === 'dash') {
       f.vx = f.facing * 14;
@@ -759,8 +820,8 @@ function updateUlt(f, other, dt) {
         const dmg = f.cat.atk * 2.4;
         other.hp -= dmg; other.stun = 0.5; other.state = 'hit';
         other.vx = f.facing * 12;
-        spawnFloat(other.x, other.y - 80, `-${Math.round(dmg)}`, '#ff8a7a');
-        spawnFx(other.x, other.y - 45, 'heavy');
+        spawnFloat(other.x, G.groundY - 90, `-${Math.round(dmg)}`, '#ff8a7a');
+        spawnFx(other.x, G.groundY - 50, 'heavy');
         G.shake = 14; G.hitStop = 0.08;
         u.done = true;
         if (other.hp <= 0) endRound(f.isPlayer);
@@ -768,36 +829,33 @@ function updateUlt(f, other, dt) {
       if (u.t > 0.38) { f.ult = null; f.state = 'idle'; f.vx = 0; }
     }
   } else if (f.cat.id === 'calico') {
-    // 三花乱舞
     if (u.phase === 'start' && u.t > 0.2) { u.phase = 'spin'; u.t = 0; u.hits = 0; }
     if (u.phase === 'spin') {
       if (Math.abs(f.x - other.x) < 190 && u.t > 0.08 * (u.hits + 1) && u.hits < 3) {
         const dmg = f.cat.atk * 0.95;
         other.hp -= dmg; other.stun = 0.35; other.state = 'hit';
-        spawnFloat(other.x, other.y - 70, `-${Math.round(dmg)}`, '#ffd369');
-        spawnFx(other.x, other.y - 45, 'hit');
+        spawnFloat(other.x, G.groundY - 85, `-${Math.round(dmg)}`, '#ffd369');
+        spawnFx(other.x, G.groundY - 50, 'hit');
         G.shake = 6; u.hits++;
         if (other.hp <= 0) endRound(f.isPlayer);
       }
       if (u.t > 0.45) { other.stun = 0.6; f.ult = null; f.state = 'idle'; }
     }
   } else if (f.cat.id === 'cow') {
-    // 疯牛猫猫拳
     if (u.phase === 'start' && u.t > 0.16) { u.phase = 'rush'; u.t = 0; u.hits = 0; f.vx = f.facing * 8; }
     if (u.phase === 'rush') {
       f.vx = f.facing * 8;
       if (Math.abs(f.x - other.x) < 85 && u.t > 0.09 * (u.hits + 1) && u.hits < 6) {
         const dmg = f.cat.atk * 0.55;
         other.hp -= dmg; other.stun = 0.18; other.state = 'hit';
-        spawnFloat(other.x, other.y - 65, `-${Math.round(dmg)}`, '#fff2b0');
-        spawnFx(other.x, other.y - 45, 'hit');
+        spawnFloat(other.x, G.groundY - 80, `-${Math.round(dmg)}`, '#fff2b0');
+        spawnFx(other.x, G.groundY - 50, 'hit');
         G.shake = 4; u.hits++;
         if (other.hp <= 0) endRound(f.isPlayer);
       }
       if (u.t > 0.62) { f.ult = null; f.state = 'idle'; f.vx = 0; }
     }
   } else if (f.cat.id === 'siamese') {
-    // 暹罗影袭
     if (u.phase === 'start' && u.t > 0.15) {
       u.phase = 'blink'; u.t = 0; u.hits = 0;
       f.x = other.x + (other.x > 60 ? -60 : 60);
@@ -808,14 +866,15 @@ function updateUlt(f, other, dt) {
       if (u.t > 0.1 * (u.hits + 1) && u.hits < 3) {
         const dmg = f.cat.atk * 0.85;
         other.hp -= dmg; other.state = 'hit'; other.stun = 0.2;
-        spawnFloat(other.x, other.y - 70, `-${Math.round(dmg)}`, '#ff8a7a');
-        spawnFx(other.x, other.y - 45, 'hit');
+        spawnFloat(other.x, G.groundY - 85, `-${Math.round(dmg)}`, '#ff8a7a');
+        spawnFx(other.x, G.groundY - 50, 'hit');
         G.shake = 7; u.hits++;
         if (other.hp <= 0) endRound(f.isPlayer);
       }
       if (u.t > 0.42) { f.ult = null; f.state = 'idle'; }
     }
   }
+  updateBattleHUD();
 }
 
 function spawnFx(x, y, type) {
@@ -834,7 +893,8 @@ function updateParticles(dt) {
 function endRound(playerWon) {
   G.over = true;
   if (playerWon) matchWins.p++; else matchWins.e++;
-  const done = matchWins.p >= Math.ceil(matchTotal / 2) || matchWins.e >= Math.ceil(matchTotal / 2);
+  const need = Math.ceil(matchTotal / 2);
+  const done = matchWins.p >= need || matchWins.e >= need;
   if (done) {
     const win = matchWins.p > matchWins.e;
     showModal(win ? '喵斗胜利' : '喵斗落败', `比分 ${matchWins.p} : ${matchWins.e}`, [
@@ -873,7 +933,6 @@ function showModal(title, sub, btns) {
 }
 function hideModal() { document.getElementById('overlay').classList.remove('show'); }
 
-// 渲染
 function render() {
   if (!G) return;
   const w = canvas._w || 900, h = canvas._h || 430;
@@ -883,14 +942,12 @@ function render() {
   }
   ctx.clearRect(-20, -20, w + 40, h + 40);
 
-  // 背景
   const bg = ctx.createLinearGradient(0, 0, 0, h);
   bg.addColorStop(0, '#1a1510');
   bg.addColorStop(1, '#0a0806');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
 
-  // 远山屋顶
   ctx.fillStyle = 'rgba(120, 90, 50, 0.12)';
   ctx.beginPath();
   ctx.moveTo(0, h - 90);
@@ -898,44 +955,42 @@ function render() {
   ctx.quadraticCurveTo(w * 0.75, h - 170, w, h - 80);
   ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.fill();
 
-  // 地面
   ctx.fillStyle = '#15110c';
   ctx.fillRect(0, G.groundY + 12, w, h - G.groundY);
   ctx.fillStyle = 'rgba(201,154,59,0.22)';
   ctx.fillRect(0, G.groundY + 12, w, 2);
 
-  // 角色
+  // 飞行道具
+  G.projectiles.forEach(pr => {
+    ctx.fillStyle = '#e8a86a';
+    ctx.beginPath();
+    ctx.arc(pr.x, pr.y, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,220,170,0.6)';
+    ctx.beginPath(); ctx.arc(pr.x, pr.y, 13, 0, Math.PI * 2); ctx.stroke();
+  });
+
   drawFighter(G.p);
   drawFighter(G.e);
 
-  // 粒子
   G.particles.forEach(p => {
     const k = p.t / p.life;
     if (p.type === 'block') {
       ctx.strokeStyle = `rgba(130, 210, 255, ${0.8 * (1 - k)})`;
       ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 24 + k * 28, 0, Math.PI * 2);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 24 + k * 28, 0, Math.PI * 2); ctx.stroke();
     } else if (p.type === 'heavy') {
       ctx.fillStyle = `rgba(255, 170, 90, ${0.7 * (1 - k)})`;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 18 + k * 46, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 18 + k * 46, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = `rgba(255,220,150,${0.8 * (1 - k)})`;
       ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 26 + k * 60, -0.8, 0.8);
-      ctx.stroke();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 26 + k * 60, -0.8, 0.8); ctx.stroke();
     } else {
       ctx.fillStyle = `rgba(255, 210, 120, ${0.8 * (1 - k)})`;
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 10 + k * 26, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x, p.y, 10 + k * 26, 0, Math.PI * 2); ctx.fill();
     }
   });
 
-  // 飘字
   G.floats.forEach(f => {
     const alpha = 1 - f.t / f.life;
     ctx.globalAlpha = Math.max(0, alpha);
@@ -961,12 +1016,10 @@ function drawFighter(f) {
   let tilt = 0;
 
   if (state === 'charge') {
-    // 老吴炸毛
     const shakeX = (Math.random() - 0.5) * 4;
     const shakeY = (Math.random() - 0.5) * 3;
     ctx.translate(shakeX, shakeY);
-    drawCatShape(ctx, 0, 0, s * 1.08, f.cat, 'charge', G.time, true, f.facing);
-    // 老吴文字
+    drawCatShape(ctx, 0, 0, s * 1.08, f.cat, 'charge', G.time, true, f.facing, 0);
     ctx.fillStyle = '#ffd369';
     ctx.font = 'bold 15px "Microsoft YaHei"';
     ctx.textAlign = 'center';
@@ -984,7 +1037,6 @@ function drawFighter(f) {
     if (prog < 0.35) tilt = -0.12 * dir;
     else if (prog < 0.65) {
       tilt = 0.16 * dir;
-      // 爪痕
       ctx.save();
       ctx.translate(dir * (isHeavy ? 70 : 52), -40);
       ctx.rotate(dir * 0.3);
@@ -1004,7 +1056,7 @@ function drawFighter(f) {
   }
 
   if (state === 'block') {
-    drawCatShape(ctx, 0, 0, s, f.cat, 'block', G.time, false, f.facing);
+    drawCatShape(ctx, 0, 0, s, f.cat, 'block', G.time, false, f.facing, 0);
     ctx.strokeStyle = 'rgba(130,210,255,0.45)';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -1016,7 +1068,7 @@ function drawFighter(f) {
 
   if (state === 'hit' || state === 'dodge' || state === 'ult') {
     if (state === 'dodge') ctx.globalAlpha = 0.6;
-    drawCatShape(ctx, 0, 0, s, f.cat, state, G.time, false, f.facing);
+    drawCatShape(ctx, 0, 0, s, f.cat, state, G.time, false, f.facing, 0);
     ctx.restore();
     return;
   }
@@ -1025,7 +1077,6 @@ function drawFighter(f) {
   ctx.restore();
 }
 
-// 画猫（纯代码）
 function drawCatShape(c, x, y, scale, cat, state, time, charge, facing = 1, tilt = 0) {
   c.save();
   c.translate(x, y);
@@ -1035,7 +1086,6 @@ function drawCatShape(c, x, y, scale, cat, state, time, charge, facing = 1, tilt
   const bodyColor = cat.color;
   const patColor = cat.color2;
 
-  // 尾巴
   c.save();
   const tailWag = Math.sin(time * 5) * 0.25;
   c.strokeStyle = patColor;
@@ -1047,13 +1097,11 @@ function drawCatShape(c, x, y, scale, cat, state, time, charge, facing = 1, tilt
   c.stroke();
   c.restore();
 
-  // 身体
   c.fillStyle = bodyColor;
   c.beginPath();
   c.ellipse(0, -16, 36, 30, 0, 0, Math.PI * 2);
   c.fill();
 
-  // 花斑
   if (cat.id === 'calico') {
     c.fillStyle = cat.color2; c.beginPath(); c.arc(16, -28, 12, 0, Math.PI * 2); c.fill();
     c.fillStyle = cat.color3; c.beginPath(); c.arc(-18, -10, 10, 0, Math.PI * 2); c.fill();
@@ -1071,29 +1119,22 @@ function drawCatShape(c, x, y, scale, cat, state, time, charge, facing = 1, tilt
     }
   }
 
-  // 老吴炸毛外轮廓
   if (charge) {
     c.strokeStyle = '#ffcf6a';
     c.lineWidth = 3;
     c.beginPath();
-    c.moveTo(-40, -30);
-    c.lineTo(-50, -44);
-    c.moveTo(-30, -48);
-    c.lineTo(-34, -64);
-    c.moveTo(30, -48);
-    c.lineTo(36, -64);
-    c.moveTo(42, -28);
-    c.lineTo(54, -38);
+    c.moveTo(-40, -30); c.lineTo(-50, -44);
+    c.moveTo(-30, -48); c.lineTo(-34, -64);
+    c.moveTo(30, -48); c.lineTo(36, -64);
+    c.moveTo(42, -28); c.lineTo(54, -38);
     c.stroke();
   }
 
-  // 头
   c.fillStyle = bodyColor;
   c.beginPath();
   c.arc(0, -58, 32, 0, Math.PI * 2);
   c.fill();
 
-  // 耳朵
   const earDroop = charge ? 0.5 : 0;
   c.fillStyle = bodyColor;
   c.beginPath();
@@ -1101,14 +1142,12 @@ function drawCatShape(c, x, y, scale, cat, state, time, charge, facing = 1, tilt
   c.beginPath();
   c.moveTo(26, -78); c.lineTo(14, -96 - earDroop * 10); c.lineTo(4, -76); c.closePath(); c.fill();
 
-  // 内耳
   c.fillStyle = '#e9a0a0';
   c.beginPath();
   c.moveTo(-22, -80); c.lineTo(-14, -90); c.lineTo(-8, -78); c.closePath(); c.fill();
   c.beginPath();
   c.moveTo(22, -80); c.lineTo(14, -90); c.lineTo(8, -78); c.closePath(); c.fill();
 
-  // 眼睛
   c.fillStyle = state === 'hit' ? '#7a1c1c' : '#16120e';
   const eyeY = -60;
   if (charge) {
@@ -1123,12 +1162,10 @@ function drawCatShape(c, x, y, scale, cat, state, time, charge, facing = 1, tilt
     c.beginPath(); c.arc(11.5, eyeY - 1.5, 1.6, 0, Math.PI * 2); c.fill();
   }
 
-  // 鼻子
   c.fillStyle = '#d97a7a';
   c.beginPath();
   c.moveTo(0, -50); c.lineTo(-4, -46); c.lineTo(4, -46); c.closePath(); c.fill();
 
-  // 嘴 / 胡须
   c.strokeStyle = '#2a2118'; c.lineWidth = 1.5;
   c.beginPath();
   if (charge || state === 'hit') {
@@ -1140,12 +1177,10 @@ function drawCatShape(c, x, y, scale, cat, state, time, charge, facing = 1, tilt
   c.beginPath(); c.moveTo(-30, -48); c.lineTo(-46, -52); c.moveTo(-30, -44); c.lineTo(-46, -42); c.stroke();
   c.beginPath(); c.moveTo(30, -48); c.lineTo(46, -52); c.moveTo(30, -44); c.lineTo(46, -42); c.stroke();
 
-  // 脚
   c.fillStyle = cat.dark;
   c.beginPath(); c.ellipse(-18, 4, 11, 6, 0, 0, Math.PI * 2); c.fill();
   c.beginPath(); c.ellipse(18, 4, 11, 6, 0, 0, Math.PI * 2); c.fill();
 
-  // 充电发光
   if (charge) {
     c.shadowColor = '#ffcf6a';
     c.shadowBlur = 18;
@@ -1157,7 +1192,6 @@ function drawCatShape(c, x, y, scale, cat, state, time, charge, facing = 1, tilt
   c.restore();
 }
 
-// 初始化
 buildSelectCards();
 showScreen('homeScreen');
 </script>
