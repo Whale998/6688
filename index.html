@@ -9,48 +9,49 @@
   :root {
     --ink: #0d1210;
     --paper: #e8dcc0;
-    --paper-dark: #cbb98f;
+    --paper2: #cbb98f;
     --red: #a83232;
     --gold: #c99a3b;
     --jade: #5b8a72;
-    --blue: #395b73;
-    --border: rgba(201, 154, 59, 0.45);
+    --border: rgba(201, 154, 59, 0.42);
   }
   body {
     font-family: "KaiTi", "STKaiti", "Microsoft YaHei", serif;
     background:
-      radial-gradient(circle at 50% 0%, #1c2a24 0%, #0a0e0c 70%),
+      radial-gradient(circle at 50% 0%, #1b2721 0%, #090c0a 72%),
       repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 3px);
     color: #efe6d2;
     min-height: 100vh;
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 12px;
+    padding: 10px;
     overflow-x: hidden;
     user-select: none;
   }
-  .game {
+  .shell {
     width: 100%;
-    max-width: 1020px;
-    background:
-      linear-gradient(rgba(14, 18, 15, 0.94), rgba(10, 13, 11, 0.96)),
-      radial-gradient(circle at 50% 20%, rgba(91,138,114,0.15), transparent 60%);
+    max-width: 1040px;
+    min-height: 680px;
+    background: linear-gradient(180deg, rgba(18, 23, 19, 0.96), rgba(9, 12, 10, 0.98));
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 16px;
-    box-shadow: 0 0 70px rgba(0, 0, 0, 0.8), inset 0 0 60px rgba(201,154,59,0.05);
+    padding: 14px;
+    box-shadow: 0 0 80px rgba(0,0,0,0.85), inset 0 0 70px rgba(201,154,59,0.045);
     position: relative;
     overflow: hidden;
   }
-  .game::before {
+  .shell::before {
     content: "";
     position: absolute;
-    inset: 8px;
-    border: 1px solid rgba(201,154,59,0.18);
-    pointer-events: none;
+    inset: 7px;
+    border: 1px solid rgba(201,154,59,0.16);
     border-radius: 6px;
+    pointer-events: none;
+    z-index: 1;
   }
+  .screen { display: none; position: relative; z-index: 2; }
+  .screen.active { display: block; }
   .shake { animation: shake 0.28s; }
   @keyframes shake {
     0%,100% { transform: translate(0,0); }
@@ -60,6 +61,50 @@
     80% { transform: translate(4px, -2px); }
   }
 
+  /* 主界面 */
+  .home {
+    min-height: 640px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 18px;
+    background:
+      radial-gradient(ellipse at 50% 35%, rgba(91,138,114,0.18), transparent 60%),
+      radial-gradient(circle at 50% 80%, rgba(201,154,59,0.07), transparent 55%);
+  }
+  .home h1 {
+    font-size: clamp(38px, 6vw, 64px);
+    letter-spacing: 10px;
+    color: var(--gold);
+    text-shadow: 0 0 24px rgba(201,154,59,0.35), 0 4px 0 rgba(0,0,0,0.6);
+  }
+  .home .sub {
+    color: #a79c80;
+    letter-spacing: 4px;
+    font-size: 14px;
+  }
+  .home .seal {
+    width: 64px;
+    height: 64px;
+    border: 2px solid var(--red);
+    color: var(--red);
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    font-size: 22px;
+    letter-spacing: 2px;
+    transform: rotate(-6deg);
+    box-shadow: 0 0 18px rgba(168,50,50,0.25);
+    background: rgba(168,50,50,0.06);
+  }
+  .home-btns { display: flex; flex-direction: column; gap: 12px; margin-top: 12px; width: 240px; }
+  .home-btns button { width: 100%; padding: 13px 0; font-size: 16px; }
+  .home-btns button:disabled { opacity: 0.35; cursor: not-allowed; }
+
   /* 顶栏 */
   .topbar {
     display: flex;
@@ -68,149 +113,359 @@
     gap: 10px;
     flex-wrap: wrap;
     border-bottom: 1px solid rgba(201,154,59,0.22);
-    padding-bottom: 10px;
+    padding-bottom: 9px;
   }
   .title {
     font-weight: bold;
     letter-spacing: 4px;
     color: var(--gold);
     text-shadow: 0 0 12px rgba(201,154,59,0.4);
-    font-size: 20px;
+    font-size: 18px;
   }
   .stats {
     display: flex;
-    gap: 14px;
+    gap: 12px;
     flex-wrap: wrap;
     font-size: 13px;
     color: #b9ad8d;
   }
   .stats b { color: var(--paper); }
-  .relics { font-size: 13px; color: #9fc9a8; margin-top: 6px; }
+  .relics { font-size: 12px; color: #9fc9a8; margin-top: 5px; }
 
-  /* 战场 */
-  .field {
-    display: grid;
-    grid-template-columns: 1.15fr 1fr;
-    gap: 14px;
-    margin: 14px 0;
+  button {
+    padding: 9px 18px;
+    border-radius: 4px;
+    border: 1px solid rgba(201,154,59,0.42);
+    font-weight: bold;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    font-family: inherit;
   }
-  .panel {
-    background: linear-gradient(180deg, rgba(34, 42, 36, 0.85), rgba(18, 23, 19, 0.92));
-    border: 1px solid rgba(201,154,59,0.22);
-    border-radius: 8px;
-    padding: 14px;
-    position: relative;
-    box-shadow: inset 0 0 20px rgba(0,0,0,0.4);
+  button:hover { transform: translateY(-2px); }
+  button:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+  .primary {
+    background: linear-gradient(180deg, #b78633, #7d571c);
+    color: #1b1205;
+    box-shadow: 0 0 16px rgba(201,154,59,0.28);
   }
-  .panel h3 {
-    font-size: 12px;
-    letter-spacing: 2px;
-    color: #a79c80;
-    margin-bottom: 8px;
+  .secondary {
+    background: rgba(232, 220, 192, 0.08);
+    color: #d8ceb5;
   }
-  .enemy-art {
-    height: 118px;
-    border-radius: 6px;
-    background:
-      radial-gradient(circle at 50% 45%, rgba(168,50,50,0.28), rgba(12,16,12,0.95) 72%),
-      repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0 6px, transparent 6px 12px);
+  .danger {
+    background: linear-gradient(180deg, #9c3030, #6d1d1d);
+    color: #f6e6c8;
+  }
+
+  /* 地图 */
+  .map-head {
     display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 12px 0 8px;
+  }
+  .map-head h2 { color: var(--gold); letter-spacing: 3px; font-size: 20px; }
+  .map-wrap {
+    position: relative;
+    height: 520px;
+    border: 1px solid rgba(201,154,59,0.2);
+    border-radius: 8px;
+    background:
+      radial-gradient(ellipse at 50% 100%, rgba(91,138,114,0.12), transparent 65%),
+      repeating-linear-gradient(90deg, rgba(255,255,255,0.012) 0 1px, transparent 1px 44px);
+    overflow: auto;
+  }
+  .map-inner {
+    position: relative;
+    width: 760px;
+    height: 820px;
+    margin: 0 auto;
+  }
+  .map-node {
+    position: absolute;
+    width: 58px;
+    height: 58px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    border: 1px solid rgba(201,154,59,0.4);
+    background: rgba(26, 32, 27, 0.96);
+    display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
-    font-size: 54px;
-    margin-bottom: 10px;
-    border: 1px solid rgba(168,50,50,0.35);
+    font-size: 11px;
+    color: #d6c9aa;
+    cursor: default;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    z-index: 2;
+  }
+  .map-node .ico { font-size: 20px; line-height: 1; margin-bottom: 2px; }
+  .map-node.available {
+    cursor: pointer;
+    border-color: var(--gold);
+    box-shadow: 0 0 18px rgba(201,154,59,0.45);
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .map-node.available:hover { transform: translate(-50%, -50%) scale(1.12); }
+  .map-node.visited { opacity: 0.45; border-color: #5c6659; }
+  .map-node.current { border-color: #9ed3a8; box-shadow: 0 0 20px rgba(158,211,168,0.5); }
+  @keyframes pulse {
+    0%,100% { box-shadow: 0 0 12px rgba(201,154,59,0.35); }
+    50% { box-shadow: 0 0 26px rgba(201,154,59,0.65); }
+  }
+  .map-node.boss-node { width: 72px; height: 72px; border-color: var(--red); }
+  .map-node.boss-node .ico { font-size: 26px; }
+
+  /* 战斗舞台：宝可梦式对角 */
+  .battle-stage {
     position: relative;
+    height: 360px;
+    margin: 10px 0 6px;
+    border: 1px solid rgba(201,154,59,0.2);
+    border-radius: 8px;
+    background:
+      radial-gradient(ellipse at 72% 28%, rgba(168,50,50,0.2), transparent 42%),
+      radial-gradient(ellipse at 25% 78%, rgba(91,138,114,0.18), transparent 45%),
+      linear-gradient(180deg, #17211b 0%, #0d120e 100%);
     overflow: hidden;
-    transition: transform 0.12s;
   }
-  .enemy-hit { animation: hitFlash 0.26s; }
-  @keyframes hitFlash {
-    0% { background: #c65a5a; transform: scale(0.94) translateX(5px); filter: brightness(2); }
-    50% { background: #7a2b2b; transform: scale(1.02) translateX(-4px); }
-    100% { transform: scale(1); }
-  }
-  .enemy-art::after {
+  .battle-stage::before {
     content: "";
     position: absolute;
     inset: 0;
-    background: radial-gradient(circle at 50% 50%, transparent 40%, rgba(0,0,0,0.55) 100%);
+    background:
+      linear-gradient(145deg, transparent 45%, rgba(255,255,255,0.03) 50%, transparent 55%),
+      repeating-linear-gradient(0deg, rgba(0,0,0,0.16) 0 2px, transparent 2px 5px);
+    pointer-events: none;
+  }
+  .mountain {
+    position: absolute;
+    left: 0; right: 0; bottom: 0;
+    height: 130px;
+    background:
+      radial-gradient(ellipse at 20% 100%, rgba(54,72,60,0.55), transparent 60%),
+      radial-gradient(ellipse at 70% 100%, rgba(46,62,52,0.45), transparent 58%);
     pointer-events: none;
   }
 
-  /* 血条 */
+  /* 信息板 */
+  .info-card {
+    position: absolute;
+    width: 250px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: rgba(16, 21, 17, 0.88);
+    border: 1px solid rgba(201,154,59,0.32);
+    box-shadow: 0 8px 22px rgba(0,0,0,0.45);
+    z-index: 4;
+  }
+  .info-card.enemy-info { right: 16px; top: 16px; }
+  .info-card.player-info { left: 16px; bottom: 16px; }
+  .info-card .name-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    color: #e8dcc0;
+    margin-bottom: 6px;
+  }
   .hpbar {
-    height: 14px;
-    background: rgba(0,0,0,0.45);
+    height: 13px;
+    background: rgba(0,0,0,0.5);
     border: 1px solid rgba(201,154,59,0.25);
     border-radius: 999px;
     overflow: hidden;
-    margin-bottom: 6px;
-    position: relative;
+    margin-bottom: 5px;
   }
   .hpfill {
     height: 100%;
     background: linear-gradient(90deg, #6ca37f, #9ed3a8);
     transition: width 0.25s;
   }
-  .enemy .hpfill {
-    background: linear-gradient(90deg, #8f2424, #c95b45);
-  }
-  .row {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    color: #d3c8ad;
-    margin-bottom: 6px;
-  }
+  .enemy-info .hpfill { background: linear-gradient(90deg, #8f2424, #c95b45); }
   .intent {
     display: inline-block;
-    padding: 4px 10px;
+    padding: 3px 8px;
     border-radius: 4px;
-    font-size: 12px;
+    font-size: 11px;
     background: rgba(168,50,50,0.22);
     border: 1px solid rgba(200,90,70,0.45);
     color: #f0b8a0;
   }
-  .buffs {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    margin-top: 8px;
-    font-size: 11px;
-  }
+  .buffs { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; font-size: 10px; }
   .buff {
-    padding: 2px 7px;
+    padding: 2px 6px;
     border-radius: 3px;
     background: rgba(201,154,59,0.16);
     color: #e2c37a;
     border: 1px solid rgba(201,154,59,0.35);
   }
   .debuff {
-    background: rgba(104, 161, 122, 0.14);
+    background: rgba(104,161,122,0.14);
     color: #9ad4ae;
     border-color: rgba(104,161,122,0.35);
   }
 
-  /* 手牌 */
-  .hand-title {
+  /* 立绘 */
+  .sprite {
+    position: absolute;
+    z-index: 3;
     display: flex;
-    justify-content: space-between;
     align-items: center;
-    margin-top: 6px;
+    justify-content: center;
+    transition: transform 0.12s;
   }
-  .hand-title h3 {
-    font-size: 12px;
-    color: #a79c80;
-    letter-spacing: 2px;
+  .sprite.enemy-sprite {
+    right: 120px;
+    top: 88px;
+    width: 170px;
+    height: 170px;
+    font-size: 92px;
+    filter: drop-shadow(0 10px 18px rgba(0,0,0,0.7));
   }
+  .sprite.player-sprite {
+    left: 120px;
+    bottom: 20px;
+    width: 150px;
+    height: 150px;
+    font-size: 78px;
+    filter: drop-shadow(0 8px 16px rgba(0,0,0,0.7));
+  }
+  .enemy-hit { animation: hitFlash 0.28s; }
+  @keyframes hitFlash {
+    0% { transform: scale(0.94) translateX(8px); filter: brightness(2) drop-shadow(0 0 18px #ff6b5a); }
+    50% { transform: scale(1.03) translateX(-5px); filter: brightness(1.2); }
+    100% { transform: scale(1); }
+  }
+  .player-hit { animation: playerHit 0.3s; }
+  @keyframes playerHit {
+    0% { transform: translateX(-8px); filter: brightness(2) drop-shadow(0 0 18px #ff4d4d); }
+    50% { transform: translateX(6px); filter: brightness(1.2); }
+    100% { transform: translateX(0); }
+  }
+  .shield-pop { animation: shieldPop 0.4s; }
+  @keyframes shieldPop {
+    0% { transform: scale(1); filter: drop-shadow(0 0 0 #6ad3ff); }
+    45% { transform: scale(1.06); filter: drop-shadow(0 0 22px #6ad3ff); }
+    100% { transform: scale(1); }
+  }
+
+  /* 挥砍特效层 */
+  .fx-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 6;
+  }
+  .slash-fx {
+    position: absolute;
+    width: 190px;
+    height: 90px;
+    border-top: 4px solid #f4d58d;
+    border-radius: 50%;
+    transform: rotate(-28deg) scaleX(0);
+    transform-origin: left center;
+    filter: drop-shadow(0 0 10px #ffd369);
+    animation: slashSweep 0.28s ease-out forwards;
+  }
+  @keyframes slashSweep {
+    0% { opacity: 0; transform: rotate(-28deg) scaleX(0.1); }
+    40% { opacity: 1; transform: rotate(-28deg) scaleX(1); }
+    100% { opacity: 0; transform: rotate(-18deg) scaleX(1.15); }
+  }
+  .shield-fx {
+    position: absolute;
+    width: 170px;
+    height: 170px;
+    border-radius: 50%;
+    border: 3px solid rgba(106, 211, 255, 0.8);
+    box-shadow: 0 0 28px rgba(106,211,255,0.55), inset 0 0 22px rgba(106,211,255,0.3);
+    animation: shieldRipple 0.5s ease-out forwards;
+  }
+  @keyframes shieldRipple {
+    0% { opacity: 0.9; transform: scale(0.55); }
+    100% { opacity: 0; transform: scale(1.25); }
+  }
+  .poison-fx {
+    position: absolute;
+    width: 160px;
+    height: 120px;
+    background: radial-gradient(circle, rgba(122, 200, 110, 0.55), transparent 70%);
+    filter: blur(4px);
+    animation: poisonCloud 0.65s ease-out forwards;
+  }
+  @keyframes poisonCloud {
+    0% { opacity: 0.8; transform: scale(0.6) translateY(10px); }
+    100% { opacity: 0; transform: scale(1.3) translateY(-18px); }
+  }
+  .bleed-fx {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    background: radial-gradient(circle, rgba(190, 50, 50, 0.6), transparent 70%);
+    filter: blur(3px);
+    animation: bleedSplash 0.5s ease-out forwards;
+  }
+  @keyframes bleedSplash {
+    0% { opacity: 0.85; transform: scale(0.5); }
+    100% { opacity: 0; transform: scale(1.35); }
+  }
+  .float {
+    position: absolute;
+    font-weight: bold;
+    font-size: 22px;
+    pointer-events: none;
+    animation: floatUp 0.85s ease-out forwards;
+    z-index: 30;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.8);
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(1); }
+    100% { opacity: 0; transform: translateY(-52px) scale(1.35); }
+  }
+  .turn-banner {
+    position: absolute;
+    left: 50%;
+    top: 42%;
+    transform: translate(-50%, -50%);
+    padding: 10px 34px;
+    background: rgba(8, 10, 8, 0.85);
+    border-top: 1px solid var(--gold);
+    border-bottom: 1px solid var(--gold);
+    color: var(--gold);
+    letter-spacing: 6px;
+    font-size: 20px;
+    z-index: 25;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .turn-banner.show { animation: bannerShow 0.9s ease-out; }
+  @keyframes bannerShow {
+    0% { opacity: 0; transform: translate(-50%, -50%) scaleX(0.5); }
+    30% { opacity: 1; transform: translate(-50%, -50%) scaleX(1); }
+    75% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  .vignette-red {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 20;
+    box-shadow: inset 0 0 80px rgba(255, 40, 40, 0.55);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .vignette-red.show { opacity: 1; }
+
+  /* 手牌 */
+  .hand-area { margin-top: 4px; }
   .hand {
     display: flex;
-    gap: 10px;
+    gap: 9px;
     flex-wrap: wrap;
-    min-height: 156px;
+    min-height: 150px;
     align-items: flex-end;
-    padding-top: 14px;
+    padding-top: 12px;
   }
   .card {
     width: 136px;
@@ -228,14 +483,6 @@
     flex-direction: column;
     justify-content: space-between;
     box-shadow: 0 4px 10px rgba(0,0,0,0.45);
-  }
-  .card::before {
-    content: "";
-    position: absolute;
-    inset: 4px;
-    border: 1px solid rgba(201,154,59,0.12);
-    border-radius: 5px;
-    pointer-events: none;
   }
   .card:hover {
     transform: translateY(-12px) scale(1.03);
@@ -260,24 +507,9 @@
     justify-content: center;
     box-shadow: 0 0 0 2px rgba(201,154,59,0.5);
   }
-  .cname {
-    font-size: 15px;
-    font-weight: bold;
-    color: #f1e4c4;
-    margin-top: 5px;
-    letter-spacing: 1px;
-  }
-  .ctype {
-    font-size: 10px;
-    letter-spacing: 1px;
-    color: #a89e85;
-    margin: 3px 0 5px;
-  }
-  .cdesc {
-    font-size: 12px;
-    color: #c7bda3;
-    line-height: 1.45;
-  }
+  .cname { font-size: 15px; font-weight: bold; color: #f1e4c4; margin-top: 5px; letter-spacing: 1px; }
+  .ctype { font-size: 10px; letter-spacing: 1px; color: #a89e85; margin: 3px 0 5px; }
+  .cdesc { font-size: 12px; color: #c7bda3; line-height: 1.45; }
   .card.attack { border-color: rgba(168,50,50,0.65); }
   .card.skill { border-color: rgba(91,138,114,0.7); }
   .card.power { border-color: rgba(201,154,59,0.7); }
@@ -286,7 +518,7 @@
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-top: 14px;
+    margin-top: 10px;
     flex-wrap: wrap;
     gap: 10px;
   }
@@ -296,33 +528,7 @@
     color: #d8b45a;
     text-shadow: 0 0 8px rgba(201,154,59,0.45);
   }
-  button {
-    padding: 10px 22px;
-    border-radius: 4px;
-    border: 1px solid rgba(201,154,59,0.4);
-    font-weight: bold;
-    letter-spacing: 1px;
-    cursor: pointer;
-    transition: transform 0.15s, box-shadow 0.15s;
-    font-family: inherit;
-  }
-  button:hover { transform: translateY(-2px); }
-  .primary {
-    background: linear-gradient(180deg, #b78633, #7d571c);
-    color: #1b1205;
-    box-shadow: 0 0 16px rgba(201,154,59,0.28);
-  }
-  .secondary {
-    background: rgba(232, 220, 192, 0.08);
-    color: #d8ceb5;
-  }
-
-  .log {
-    font-size: 12px;
-    color: #a79c80;
-    min-height: 18px;
-    margin-top: 8px;
-  }
+  .log { font-size: 12px; color: #a79c80; min-height: 18px; margin-top: 6px; }
 
   /* 弹窗 */
   .overlay {
@@ -332,7 +538,7 @@
     display: none;
     align-items: center;
     justify-content: center;
-    z-index: 20;
+    z-index: 40;
     padding: 18px;
   }
   .overlay.show { display: flex; }
@@ -340,134 +546,160 @@
     background: linear-gradient(180deg, #1d231c, #11150f);
     border: 1px solid var(--border);
     border-radius: 8px;
-    padding: 24px;
+    padding: 22px;
     width: 100%;
-    max-width: 720px;
+    max-width: 740px;
     text-align: center;
     box-shadow: 0 0 50px rgba(0,0,0,0.8);
-    max-height: 90vh;
+    max-height: 88vh;
     overflow-y: auto;
   }
-  .modal h2 {
-    color: var(--gold);
-    letter-spacing: 3px;
-    margin-bottom: 10px;
-  }
-  .modal p {
-    color: #bdb39a;
-    font-size: 14px;
-    margin-bottom: 18px;
-    line-height: 1.6;
-  }
-  .choices {
-    display: flex;
-    gap: 12px;
-    justify-content: center;
-    flex-wrap: wrap;
-  }
+  .modal h2 { color: var(--gold); letter-spacing: 3px; margin-bottom: 10px; }
+  .modal p { color: #bdb39a; font-size: 14px; margin-bottom: 16px; line-height: 1.6; }
+  .choices { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
   .choice {
-    width: 180px;
+    width: 185px;
     padding: 14px;
     border-radius: 6px;
-    background: rgba(34,42,36,0.9);
+    background: rgba(34,42,36,0.92);
     border: 1px solid rgba(201,154,59,0.32);
     cursor: pointer;
     transition: transform 0.15s, border-color 0.15s;
+    text-align: left;
   }
-  .choice:hover {
-    transform: translateY(-5px);
-    border-color: var(--gold);
-  }
+  .choice:hover { transform: translateY(-5px); border-color: var(--gold); }
   .choice .cname { color: #f1e4c4; font-weight: bold; margin-bottom: 6px; }
   .choice .cdesc { color: #c7bda3; font-size: 12px; line-height: 1.45; }
+  .choice .price { color: var(--gold); font-size: 12px; margin-top: 6px; font-weight: bold; }
 
-  /* 飘字 */
-  .float {
-    position: absolute;
-    font-weight: bold;
-    font-size: 22px;
-    pointer-events: none;
-    animation: floatUp 0.85s ease-out forwards;
-    z-index: 30;
-    text-shadow: 0 2px 6px rgba(0,0,0,0.8);
-  }
-  @keyframes floatUp {
-    0% { opacity: 1; transform: translateY(0) scale(1); }
-    100% { opacity: 0; transform: translateY(-52px) scale(1.35); }
-  }
-
-  @media (max-width: 640px) {
-    .field { grid-template-columns: 1fr; }
-    .card { width: 120px; min-height: 142px; }
+  @media (max-width: 720px) {
+    .battle-stage { height: 330px; }
+    .info-card { width: 205px; padding: 8px 10px; }
+    .sprite.enemy-sprite { right: 30px; top: 100px; font-size: 70px; width: 130px; height: 130px; }
+    .sprite.player-sprite { left: 24px; bottom: 78px; font-size: 60px; width: 110px; height: 110px; }
+    .card { width: 118px; min-height: 142px; }
   }
 </style>
 </head>
 <body>
-<div class="game" id="gameRoot">
-  <div class="topbar">
-    <div class="title">太虚牌境</div>
-    <div class="stats">
-      <div>层数 <b id="floor">1</b> / 10</div>
-      <div>回合 <b id="turn">1</b></div>
-      <div>牌库 <b id="drawCount">0</b></div>
-      <div>弃牌 <b id="discardCount">0</b></div>
-    </div>
-  </div>
-  <div class="relics" id="relics">法宝：无</div>
-
-  <div class="field">
-    <div class="panel enemy">
-      <h3>妖邪</h3>
-      <div class="enemy-art" id="enemyArt">👹</div>
-      <div class="row"><span id="enemyName">山野小妖</span><span id="enemyHpText">40/40</span></div>
-      <div class="hpbar"><div class="hpfill" id="enemyHp" style="width:100%"></div></div>
-      <div class="intent" id="enemyIntent">意图：攻击 6</div>
-      <div class="buffs" id="enemyBuffs"></div>
-    </div>
-    <div class="panel">
-      <h3>道友</h3>
-      <div class="row"><span>炼气修士</span><span id="playerHpText">70/70</span></div>
-      <div class="hpbar"><div class="hpfill" id="playerHp" style="width:100%"></div></div>
-      <div class="row"><span>护体罡气</span><span id="blockText">0</span></div>
-      <div class="buffs" id="playerBuffs"></div>
+<div class="shell" id="gameRoot">
+  <!-- 主界面 -->
+  <div class="screen active" id="homeScreen">
+    <div class="home">
+      <div class="seal">太虚</div>
+      <h1>太虚牌境</h1>
+      <div class="sub">修仙 · 卡牌 · 肉鸽</div>
+      <div class="home-btns">
+        <button class="primary" onclick="startNewGame()">开始新游戏</button>
+        <button class="secondary" id="continueBtn" onclick="continueGame()">继续游戏</button>
+      </div>
+      <div class="sub" style="font-size:12px;letter-spacing:1px;color:#756d5b;">
+        进度自动保存在本机浏览器中
+      </div>
     </div>
   </div>
 
-  <div class="hand-title">
-    <h3>手牌</h3>
-  </div>
-  <div class="hand" id="hand"></div>
-
-  <div class="actions">
-    <div class="energy">灵气 <span id="energy">3</span> / <span id="maxEnergy">3</span></div>
-    <div style="display:flex;gap:10px;">
-      <button class="secondary" onclick="restartRun()">重开</button>
-      <button class="primary" onclick="endTurn()">结束回合</button>
+  <!-- 地图界面 -->
+  <div class="screen" id="mapScreen">
+    <div class="topbar">
+      <div class="title">太虚牌境</div>
+      <div class="stats">
+        <div>灵石 <b id="goldCount">0</b></div>
+        <div>层数 <b id="mapFloor">1</b></div>
+        <div>气血 <b id="mapHp">70/70</b></div>
+        <div>牌组 <b id="mapDeck">0</b></div>
+      </div>
+    </div>
+    <div class="relics" id="relics">法宝：无</div>
+    <div class="map-head">
+      <h2>回廊仙途</h2>
+      <button class="secondary" onclick="backToHome()">返回主界面</button>
+    </div>
+    <div class="map-wrap">
+      <div class="map-inner" id="mapInner"></div>
     </div>
   </div>
-  <div class="log" id="log">点击符箓出牌，留意妖邪意图。</div>
-</div>
 
-<div class="overlay" id="overlay">
-  <div class="modal">
-    <h2 id="modalTitle"></h2>
-    <p id="modalSub"></p>
-    <div class="choices" id="choices"></div>
+  <!-- 战斗界面 -->
+  <div class="screen" id="battleScreen">
+    <div class="topbar">
+      <div class="title">太虚牌境</div>
+      <div class="stats">
+        <div>层数 <b id="floor">1</b></div>
+        <div>回合 <b id="turn">1</b></div>
+        <div>牌库 <b id="drawCount">0</b></div>
+        <div>弃牌 <b id="discardCount">0</b></div>
+      </div>
+    </div>
+    <div class="relics" id="battleRelics">法宝：无</div>
+
+    <div class="battle-stage" id="battleStage">
+      <div class="mountain"></div>
+
+      <!-- 敌人信息：右上 -->
+      <div class="info-card enemy-info">
+        <div class="name-row"><span id="enemyName">山野小妖</span><span id="enemyHpText">40/40</span></div>
+        <div class="hpbar"><div class="hpfill" id="enemyHp" style="width:100%"></div></div>
+        <div class="intent" id="enemyIntent">意图：攻击 6</div>
+        <div class="buffs" id="enemyBuffs"></div>
+      </div>
+
+      <!-- 敌人立绘：右上偏中 -->
+      <div class="sprite enemy-sprite" id="enemyArt">🐗</div>
+
+      <!-- 玩家立绘：左下偏中 -->
+      <div class="sprite player-sprite" id="playerArt">🧙</div>
+
+      <!-- 玩家信息：左下 -->
+      <div class="info-card player-info">
+        <div class="name-row"><span>炼气修士</span><span id="playerHpText">70/70</span></div>
+        <div class="hpbar"><div class="hpfill" id="playerHp" style="width:100%"></div></div>
+        <div class="name-row" style="margin-bottom:0;"><span>护体罡气</span><span id="blockText">0</span></div>
+        <div class="buffs" id="playerBuffs"></div>
+      </div>
+
+      <div class="fx-layer" id="fxLayer"></div>
+      <div class="turn-banner" id="turnBanner">你的回合</div>
+      <div class="vignette-red" id="vignetteRed"></div>
+    </div>
+
+    <div class="hand-area">
+      <div class="hand" id="hand"></div>
+    </div>
+
+    <div class="actions">
+      <div class="energy">灵气 <span id="energy">3</span> / <span id="maxEnergy">3</span></div>
+      <div style="display:flex;gap:10px;">
+        <button class="secondary" onclick="openDeckView()">查看牌组</button>
+        <button class="primary" onclick="endTurn()">结束回合</button>
+      </div>
+    </div>
+    <div class="log" id="log">点击符箓出牌，留意妖邪意图。</div>
+  </div>
+
+  <!-- 通用弹窗 -->
+  <div class="overlay" id="overlay">
+    <div class="modal">
+      <h2 id="modalTitle"></h2>
+      <p id="modalSub"></p>
+      <div class="choices" id="choices"></div>
+    </div>
   </div>
 </div>
 
 <script>
 const CARDS = {
-  strike: { id:'strike', name:'青锋斩', type:'attack', cost:1, dmg:6, desc:'造成 6 点伤害' },
-  heavy: { id:'heavy', name:'断岳式', type:'attack', cost:2, dmg:14, desc:'造成 14 点伤害' },
-  bleed: { id:'bleed', name:'裂脉指', type:'attack', cost:1, dmg:4, apply:{ bleed:4 }, desc:'造成 4 伤害，施加 4 层流血' },
-  guard: { id:'guard', name:'玄龟盾', type:'skill', cost:1, block:7, desc:'获得 7 点罡气' },
-  drain: { id:'drain', name:'噬灵刺', type:'attack', cost:1, dmg:5, block:4, desc:'造成 5 伤害，获得 4 罡气' },
-  rage: { id:'rage', name:'剑意诀', type:'power', cost:1, str:2, desc:'获得 2 点剑意（本局永久）' },
-  fortify: { id:'fortify', name:'金钟罩', type:'skill', cost:1, block:11, desc:'获得 11 点罡气' },
-  poison: { id:'poison', name:'腐骨散', type:'attack', cost:1, dmg:3, apply:{ poison:5 }, desc:'造成 3 伤害，施加 5 层丹毒' },
-  draw2: { id:'draw2', name:'灵眸诀', type:'skill', cost:1, draw:2, desc:'抽 2 张牌' },
-  execute: { id:'execute', name:'斩仙一剑', type:'attack', cost:2, dmg:19, desc:'造成 19 点伤害' }
+  strike: { id:'strike', name:'青锋斩', type:'attack', cost:1, dmg:6, fx:'slash', desc:'造成 6 点伤害' },
+  heavy: { id:'heavy', name:'断岳式', type:'attack', cost:2, dmg:14, fx:'slashHeavy', desc:'造成 14 点伤害' },
+  bleed: { id:'bleed', name:'裂脉指', type:'attack', cost:1, dmg:4, apply:{ bleed:4 }, fx:'bleed', desc:'造成 4 伤害，施加 4 层流血' },
+  guard: { id:'guard', name:'玄龟盾', type:'skill', cost:1, block:7, fx:'shield', desc:'获得 7 点罡气' },
+  drain: { id:'drain', name:'噬灵刺', type:'attack', cost:1, dmg:5, block:4, fx:'slash', desc:'造成 5 伤害，获得 4 罡气' },
+  rage: { id:'rage', name:'剑意诀', type:'power', cost:1, str:2, fx:'aura', desc:'获得 2 点剑意（本局永久）' },
+  fortify: { id:'fortify', name:'金钟罩', type:'skill', cost:1, block:11, fx:'shield', desc:'获得 11 点罡气' },
+  poison: { id:'poison', name:'腐骨散', type:'attack', cost:1, dmg:3, apply:{ poison:5 }, fx:'poison', desc:'造成 3 伤害，施加 5 层丹毒' },
+  draw2: { id:'draw2', name:'灵眸诀', type:'skill', cost:1, draw:2, fx:'aura', desc:'抽 2 张牌' },
+  execute: { id:'execute', name:'斩仙一剑', type:'attack', cost:2, dmg:19, fx:'slashHeavy', desc:'造成 19 点伤害' },
+  thunder: { id:'thunder', name:'五雷正法', type:'attack', cost:2, dmg:12, fx:'thunder', desc:'召雷造成 12 点伤害' }
 };
 
 const RELICS = [
@@ -491,13 +723,98 @@ const ENEMIES = [
   ]}
 ];
 
+const ELITES = [
+  { name:'千年树妖', art:'🌳', hp:72, moves:[
+    { type:'attack', val:12 }, { type:'defend', val:10 }, { type:'attack', val:15 }
+  ]},
+  { name:'血衣邪修', art:'🧛', hp:78, moves:[
+    { type:'attack', val:14 }, { type:'strength', val:2 }, { type:'attack', val:16 }
+  ]}
+];
+
 const BOSS = { name:'血魔老祖', art:'🩸', hp:115, moves:[
   { type:'attack', val:14 }, { type:'attack', val:10 }, { type:'defend', val:12 }, { type:'attack', val:20 }
 ]};
 
-let S = {};
+const EVENTS = [
+  {
+    title:'古洞遗府',
+    desc:'你在山壁间发现一座残破洞府，石门半掩，内有微光。',
+    choices:[
+      { label:'谨慎探查', detail:'获得 1 件法宝与 20 灵石，但损失 8 点气血', run: () => { addRelic(); gainGold(20); hurtPlayer(8); } },
+      { label:'取走灵石', detail:'获得 35 灵石', run: () => { gainGold(35); } },
+      { label:'转身离去', detail:'回复 10 点气血', run: () => { healPlayer(10); } }
+    ]
+  },
+  {
+    title:'古修残魂',
+    desc:'一缕残魂盘坐路旁，愿以功法换你一缕气血。',
+    choices:[
+      { label:'以血换法', detail:'失去 10 点气血，随机获得一张功法牌', run: () => { hurtPlayer(10); grantRandomCard(); } },
+      { label:'静心聆听', detail:'回复 8 点气血', run: () => { healPlayer(8); } }
+    ]
+  },
+  {
+    title:'妖市摊贩',
+    desc:'一个瘸腿老妖摆摊卖宝，货物来路不明。',
+    choices:[
+      { label:'买下符箓（25 灵石）', detail:'花 25 灵石随机获得一张功法牌', cost:25, run: () => { grantRandomCard(); } },
+      { label:'买下丹药（20 灵石）', detail:'花 20 灵石回复 20 气血', cost:20, run: () => { healPlayer(20); } },
+      { label:'不买', detail:'什么也没发生', run: () => {} }
+    ]
+  },
+  {
+    title:'剑气石碑',
+    desc:'一块石碑上残留凌厉剑意，靠近便觉气血翻涌。',
+    choices:[
+      { label:'参悟剑意', detail:'获得 2 点永久剑意（本局）并受 6 点伤', run: () => { S.strength += 2; hurtPlayer(6); } },
+      { label:'绕道而行', detail:'无事发生', run: () => {} }
+    ]
+  }
+];
 
-function newRun() {
+// 地图
+const MAP_LAYERS = 12;
+let S = null;
+let saveAvailable = false;
+
+function hasSave() {
+  return !!localStorage.getItem('taixu_save_v2');
+}
+
+function refreshHome() {
+  const btn = document.getElementById('continueBtn');
+  if (btn) btn.disabled = !hasSave();
+}
+
+function startNewGame() {
+  if (hasSave() && !confirm('已有进度，开始新游戏会覆盖旧存档，确定吗？')) return;
+  localStorage.removeItem('taixu_save_v2');
+  initRun();
+  saveGame();
+  showScreen('mapScreen');
+  renderMap();
+}
+
+function continueGame() {
+  if (!loadGame()) return;
+  showScreen('mapScreen');
+  renderMap();
+}
+
+function backToHome() {
+  if (S) saveGame();
+  showScreen('homeScreen');
+  refreshHome();
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(el => el.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function initRun() {
+  const nodes = generateMap();
   S = {
     floor: 1,
     turn: 1,
@@ -507,6 +824,7 @@ function newRun() {
     maxHp: 70,
     block: 0,
     strength: 0,
+    gold: 0,
     deck: [
       clone(CARDS.strike), clone(CARDS.strike), clone(CARDS.strike),
       clone(CARDS.guard), clone(CARDS.guard), clone(CARDS.drain)
@@ -517,9 +835,13 @@ function newRun() {
     relics: [],
     enemy: null,
     over: false,
-    firstAttackUsed: false
+    firstAttackUsed: false,
+    map: nodes,
+    currentNode: null,
+    currentLayer: 0,
+    visited: {},
+    battleType: 'normal'
   };
-  startFloor();
 }
 
 function clone(c) { return { ...c, uid: Math.random().toString(36).slice(2) }; }
@@ -531,7 +853,186 @@ function shuffle(a) {
   return a;
 }
 
-function startFloor() {
+// 生成杀戮尖塔式树状地图
+function generateMap() {
+  const layers = [];
+  for (let i = 0; i < MAP_LAYERS; i++) {
+    let count = 2;
+    if (i === 0 || i === MAP_LAYERS - 1) count = 1;
+    else if (i % 3 === 0) count = 3;
+    else count = Math.floor(Math.random() * 2) + 2; // 2~3
+
+    const nodes = [];
+    for (let j = 0; j < count; j++) {
+      let type = 'battle';
+      if (i === MAP_LAYERS - 1) type = 'boss';
+      else if (i > 0 && i < MAP_LAYERS - 1) {
+        const r = Math.random();
+        if (r < 0.16) type = 'event';
+        else if (r < 0.28) type = 'shop';
+        else if (r < 0.38) type = 'elite';
+        else type = 'battle';
+      }
+      const x = count === 1 ? 380 : (180 + j * (400 / (count - 1)));
+      const y = 760 - i * 60;
+      nodes.push({
+        id: `n-${i}-${j}`,
+        layer: i,
+        idx: j,
+        type,
+        x,
+        y,
+        next: []
+      });
+    }
+    layers.push(nodes);
+  }
+
+  // 连线：每个节点至少连下一层一个，最多两个，保证树状分叉但不交叉太乱
+  for (let i = 0; i < MAP_LAYERS - 1; i++) {
+    const cur = layers[i];
+    const nxt = layers[i + 1];
+    cur.forEach((node, j) => {
+      const candidates = [];
+      const ratio = cur.length === 1 ? 0.5 : j / (cur.length - 1);
+      const center = Math.round(ratio * (nxt.length - 1));
+      candidates.push(center);
+      if (nxt.length > 1) {
+        if (center > 0) candidates.push(center - 1);
+        if (center < nxt.length - 1) candidates.push(center + 1);
+      }
+      shuffle(candidates);
+      const count = nxt.length === 1 ? 1 : (Math.random() < 0.5 ? 1 : 2);
+      node.next = [...new Set(candidates.slice(0, count))];
+    });
+  }
+
+  // 确保每个下一层节点至少有一个父节点
+  for (let i = 1; i < MAP_LAYERS; i++) {
+    layers[i].forEach((child, ci) => {
+      const hasParent = layers[i - 1].some(p => p.next.includes(ci));
+      if (!hasParent) {
+        const parent = layers[i - 1][Math.floor(Math.random() * layers[i - 1].length)];
+        parent.next.push(ci);
+        parent.next = [...new Set(parent.next)];
+      }
+    });
+  }
+
+  // 第一层只有一个入口，所有起始可选节点其实只有第一个节点；为让路线选择更有意义，强制第一层 2 个节点
+  // 重新调整第一层：改为 2 个节点
+  layers[0] = [
+    { id:'n-0-0', layer:0, idx:0, type:'battle', x:260, y:760, next:[] },
+    { id:'n-0-1', layer:0, idx:1, type:'battle', x:500, y:760, next:[] }
+  ];
+  // 重新连接第 0 层到第 1 层
+  layers[0].forEach((node, idx) => {
+    const nxt = layers[1];
+    const center = idx === 0 ? 0 : nxt.length - 1;
+    node.next = [center];
+  });
+  // 保证第 1 层每个节点有父
+  layers[1].forEach((child, ci) => {
+    const hasParent = layers[0].some(p => p.next.includes(ci));
+    if (!hasParent) {
+      layers[0][0].next.push(ci);
+    }
+  });
+
+  return layers;
+}
+
+function renderMap() {
+  document.getElementById('goldCount').textContent = S.gold;
+  document.getElementById('mapFloor').textContent = S.currentLayer + 1;
+  document.getElementById('mapHp').textContent = `${S.hp}/${S.maxHp}`;
+  document.getElementById('mapDeck').textContent = S.deck.length;
+  document.getElementById('relics').textContent = S.relics.length
+    ? '法宝：' + S.relics.map(r => `【${r.name}】`).join(' ')
+    : '法宝：无';
+
+  const inner = document.getElementById('mapInner');
+  inner.innerHTML = '';
+
+  // 画连线
+  const svgNS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(svgNS, 'svg');
+  svg.setAttribute('width', '760');
+  svg.setAttribute('height', '820');
+  svg.style.position = 'absolute';
+  svg.style.inset = '0';
+  svg.style.zIndex = '1';
+  inner.appendChild(svg);
+
+  S.map.forEach((layer, li) => {
+    layer.forEach(node => {
+      node.next.forEach(ni => {
+        const child = S.map[li + 1][ni];
+        if (!child) return;
+        const line = document.createElementNS(svgNS, 'line');
+        line.setAttribute('x1', node.x);
+        line.setAttribute('y1', node.y);
+        line.setAttribute('x2', child.x);
+        line.setAttribute('y2', child.y);
+        const visitedLine = S.visited[node.id] && S.visited[child.id];
+        line.setAttribute('stroke', visitedLine ? 'rgba(158,211,168,0.55)' : 'rgba(201,154,59,0.18)');
+        line.setAttribute('stroke-width', visitedLine ? '3' : '2');
+        line.setAttribute('stroke-dasharray', visitedLine ? '' : '5 5');
+        svg.appendChild(line);
+      });
+    });
+  });
+
+  // 节点可选项计算
+  let availableIds = [];
+  if (S.currentLayer === 0 && !S.currentNode) {
+    availableIds = S.map[0].map(n => n.id);
+  } else if (S.currentNode) {
+    const curLayer = S.map[S.currentLayer];
+    const cur = curLayer.find(n => n.id === S.currentNode);
+    if (cur) {
+      availableIds = cur.next.map(idx => S.map[S.currentLayer + 1][idx].id);
+    }
+  }
+
+  // 渲染节点
+  S.map.forEach(layer => {
+    layer.forEach(node => {
+      const el = document.createElement('div');
+      const icoMap = { battle:'⚔️', elite:'👹', event:'📜', shop:'🏪', boss:'🐉' };
+      const nameMap = { battle:'战斗', elite:'精英', event:'事件', shop:'商店', boss:'BOSS' };
+      el.className = 'map-node';
+      if (node.type === 'boss') el.classList.add('boss-node');
+      if (S.visited[node.id]) el.classList.add('visited');
+      if (node.id === S.currentNode) el.classList.add('current');
+      if (availableIds.includes(node.id)) el.classList.add('available');
+      el.style.left = node.x + 'px';
+      el.style.top = node.y + 'px';
+      el.innerHTML = `<div class="ico">${icoMap[node.type]}</div><div>${nameMap[node.type]}</div>`;
+      if (availableIds.includes(node.id)) {
+        el.onclick = () => enterNode(node);
+      }
+      inner.appendChild(el);
+    });
+  });
+}
+
+function enterNode(node) {
+  S.currentNode = node.id;
+  S.currentLayer = node.layer;
+  S.visited[node.id] = true;
+  saveGame();
+
+  if (node.type === 'battle') startBattle('normal');
+  else if (node.type === 'elite') startBattle('elite');
+  else if (node.type === 'boss') startBattle('boss');
+  else if (node.type === 'event') triggerEvent();
+  else if (node.type === 'shop') openShop();
+}
+
+// 战斗
+function startBattle(type) {
+  S.battleType = type;
   S.turn = 1;
   S.block = 0;
   S.discardPile = [];
@@ -540,11 +1041,12 @@ function startFloor() {
   S.firstAttackUsed = false;
 
   let template;
-  if (S.floor === 10) template = BOSS;
-  else template = ENEMIES[Math.min(S.floor - 1, ENEMIES.length - 1)];
+  if (type === 'boss') template = BOSS;
+  else if (type === 'elite') template = ELITES[Math.floor(Math.random() * ELITES.length)];
+  else template = ENEMIES[Math.min(Math.floor(S.currentLayer / 2), ENEMIES.length - 1)];
 
-  const scale = Math.floor((S.floor - 1) / 2);
-  const maxHp = template.hp + scale * 9;
+  const scale = Math.floor(S.currentLayer / 3);
+  const maxHp = template.hp + scale * (type === 'normal' ? 6 : 10);
   S.enemy = {
     name: template.name,
     art: template.art,
@@ -560,8 +1062,10 @@ function startFloor() {
   S.over = false;
   S.energy = S.maxEnergy;
   drawCards(5);
-  render();
-  log(`第 ${S.floor} 层：${S.enemy.name} 现身！`);
+  showScreen('battleScreen');
+  renderBattle();
+  showBanner('你的回合');
+  log(`第 ${S.currentLayer + 1} 层：${S.enemy.name} 现身！`);
 }
 
 function drawCards(n) {
@@ -597,20 +1101,25 @@ function playCard(uid) {
       dmg += 5;
       S.firstAttackUsed = true;
     }
-    dealEnemyDamage(dmg);
+    dealEnemyDamage(dmg, card.fx);
     if (card.apply) {
-      if (card.apply.bleed) S.enemy.bleed += card.apply.bleed;
-      if (card.apply.poison) S.enemy.poison += card.apply.poison;
+      if (card.apply.bleed) { S.enemy.bleed += card.apply.bleed; spawnFx('bleed', 'enemy'); }
+      if (card.apply.poison) { S.enemy.poison += card.apply.poison; spawnFx('poison', 'enemy'); }
     }
     log(`【${card.name}】命中，造成 ${dmg} 点伤害`);
   }
 
   if (card.block) {
     S.block += card.block;
+    spawnFx('shield', 'player');
+    playerShieldPop();
+    floatText('playerArt', `+${card.block} 罡气`, '#7fd6ff');
     log(`获得 ${card.block} 点罡气`);
   }
   if (card.str) {
     S.strength += card.str;
+    spawnFx('aura', 'player');
+    floatText('playerArt', `剑意+${card.str}`, '#ffd369');
     log(`剑意提升 ${card.str} 点`);
   }
   if (card.draw) {
@@ -619,17 +1128,18 @@ function playCard(uid) {
   }
 
   S.discardPile.push(card);
+  saveGame();
 
   if (S.enemy.hp <= 0) {
     S.enemy.hp = 0;
-    render();
+    renderBattle();
     onVictory();
     return;
   }
-  render();
+  renderBattle();
 }
 
-function dealEnemyDamage(dmg) {
+function dealEnemyDamage(dmg, fxType) {
   let d = dmg;
   if (S.enemy.block > 0) {
     const ab = Math.min(S.enemy.block, d);
@@ -639,6 +1149,7 @@ function dealEnemyDamage(dmg) {
   S.enemy.hp -= d;
   shake();
   flashEnemy();
+  spawnFx(fxType || 'slash', 'enemy');
   floatText('enemyArt', `-${d}`, '#ff8a7a');
 }
 
@@ -648,14 +1159,14 @@ function endTurn() {
   S.hand = [];
 
   if (S.enemy.poison > 0) {
-    dealEnemyDamage(S.enemy.poison);
+    dealEnemyDamage(S.enemy.poison, 'poison');
     S.enemy.poison--;
-    if (S.enemy.hp <= 0) { S.enemy.hp = 0; render(); onVictory(); return; }
+    if (S.enemy.hp <= 0) { S.enemy.hp = 0; renderBattle(); onVictory(); return; }
   }
   if (S.enemy.bleed > 0) {
-    dealEnemyDamage(S.enemy.bleed);
+    dealEnemyDamage(S.enemy.bleed, 'bleed');
     S.enemy.bleed--;
-    if (S.enemy.hp <= 0) { S.enemy.hp = 0; render(); onVictory(); return; }
+    if (S.enemy.hp <= 0) { S.enemy.hp = 0; renderBattle(); onVictory(); return; }
   }
 
   const move = S.enemy.moves[S.enemy.moveIdx % S.enemy.moves.length];
@@ -667,21 +1178,33 @@ function endTurn() {
       const ab = Math.min(S.block, dmg);
       S.block -= ab;
       dmg -= ab;
+      if (ab > 0) spawnFx('shield', 'player');
     }
-    S.hp -= dmg;
-    shake();
-    floatText('playerHpText', `-${dmg}`, '#ff6b5a');
+    if (dmg > 0) {
+      S.hp -= dmg;
+      shake();
+      playerFlashHit();
+      redVignette();
+      floatText('playerArt', `-${dmg}`, '#ff6b5a');
+      spawnFx('enemySlash', 'player');
+    }
     log(`妖邪攻来，造成 ${dmg} 点伤害`);
-    if (S.hp <= 0) { S.hp = 0; render(); onDefeat(); return; }
+    if (S.hp <= 0) { S.hp = 0; renderBattle(); onDefeat(); return; }
   } else if (move.type === 'defend') {
     S.enemy.block += move.val;
+    spawnFx('shield', 'enemy');
     log(`妖邪凝聚 ${move.val} 点护体`);
   } else if (move.type === 'poison') {
     S.hp -= move.val;
+    redVignette();
+    playerFlashHit();
+    spawnFx('poison', 'player');
+    floatText('playerArt', `-${move.val}`, '#9ad4ae');
     log(`毒雾侵体，损失 ${move.val} 点气血`);
-    if (S.hp <= 0) { S.hp = 0; render(); onDefeat(); return; }
+    if (S.hp <= 0) { S.hp = 0; renderBattle(); onDefeat(); return; }
   } else if (move.type === 'strength') {
     S.enemy.strength += move.val;
+    spawnFx('aura', 'enemy');
     log(`妖邪凶性大发，攻击提升`);
   }
 
@@ -693,18 +1216,43 @@ function endTurn() {
   if (S.relics.some(r => r.id === 'r3')) drawN += 1;
   S.energy = S.maxEnergy;
   drawCards(drawN);
-  render();
+  renderBattle();
+  showBanner('你的回合');
+  saveGame();
 }
 
 function onVictory() {
   S.over = true;
-  if (S.floor === 10) {
-    showModal('大道已成', '你斩破血魔老祖，太虚牌境重归清静。', [
-      { title:'再入轮回', desc:'重新开始', action: () => { hideModal(); newRun(); } }
+  const layer = S.currentLayer;
+  // 战斗奖励
+  let goldReward = S.battleType === 'boss' ? 80 : S.battleType === 'elite' ? 45 : 20;
+  S.gold += goldReward;
+
+  if (S.battleType === 'boss') {
+    saveGame();
+    showModal('大道已成', `你斩破血魔老祖，获得 ${goldReward} 灵石。太虚牌境重归清静。`, [
+      { title:'再入轮回', desc:'回到主界面开始新局', action: () => { hideModal(); localStorage.removeItem('taixu_save_v2'); showScreen('homeScreen'); refreshHome(); } }
     ]);
     return;
   }
 
+  if (S.battleType === 'elite') {
+    const rel = pickRandomRelic();
+    if (rel) {
+      S.relics.push(rel);
+      showModal('精英伏诛', `获得 ${goldReward} 灵石与法宝【${rel.name}】：${rel.desc}。接下来选一张功法牌。`, [
+        { title:'继续', desc:'进入选牌', action: () => { hideModal(); showCardReward(); } }
+      ]);
+      saveGame();
+      return;
+    }
+  }
+
+  showCardReward();
+  saveGame();
+}
+
+function showCardReward() {
   const rewardCards = shuffle([...Object.values(CARDS)]).slice(0, 3).map(clone);
   const choices = rewardCards.map(c => ({
     title: `${c.name}（${c.cost}灵气）`,
@@ -724,36 +1272,148 @@ function onVictory() {
 }
 
 function afterBattle() {
-  if (S.floor % 2 === 0 && S.relics.length < RELICS.length) {
-    const available = RELICS.filter(r => !S.relics.some(x => x.id === r.id));
-    if (available.length) {
-      const r = available[0];
-      S.relics.push(r);
-      S.maxHp += 6;
-      S.hp = Math.min(S.maxHp, S.hp + 16);
-      showModal('得一件法宝', `【${r.name}】：${r.desc}`, [
-        { title:'继续前行', desc:'前往下一层', action: () => { hideModal(); S.floor++; startFloor(); } }
-      ]);
-      return;
-    }
+  if (S.battleType === 'elite' && S.relics.length < RELICS.length) {
+    // 已经在 onVictory 里给过遗物了
   }
-  S.maxHp += 5;
-  S.hp = Math.min(S.maxHp, S.hp + 12);
-  S.floor++;
-  startFloor();
+  S.maxHp += 3;
+  S.hp = Math.min(S.maxHp, S.hp + 8);
+  saveGame();
+  showScreen('mapScreen');
+  renderMap();
 }
 
 function onDefeat() {
   S.over = true;
-  showModal('道消身陨', `你止步于第 ${S.floor} 层。`, [
-    { title:'重踏仙途', desc:'重新开始', action: () => { hideModal(); newRun(); } }
+  localStorage.removeItem('taixu_save_v2');
+  showModal('道消身陨', `你止步于第 ${S.currentLayer + 1} 层。`, [
+    { title:'重踏仙途', desc:'回到主界面', action: () => { hideModal(); showScreen('homeScreen'); refreshHome(); } }
   ]);
 }
 
-function restartRun() {
-  if (confirm('确定重开一局？')) newRun();
+function pickRandomRelic() {
+  const available = RELICS.filter(r => !S.relics.some(x => x.id === r.id));
+  if (!available.length) return null;
+  return available[Math.floor(Math.random() * available.length)];
 }
 
+function addRelic() {
+  const r = pickRandomRelic();
+  if (r) S.relics.push(r);
+}
+
+function grantRandomCard() {
+  const cards = Object.values(CARDS);
+  const c = clone(cards[Math.floor(Math.random() * cards.length)]);
+  S.deck.push(c);
+  showModal('获得功法', `【${c.name}】：${c.desc}`, [
+    { title:'收下', desc:'继续', action: () => hideModal() }
+  ]);
+}
+
+function gainGold(n) { S.gold += n; }
+function healPlayer(n) { S.hp = Math.min(S.maxHp, S.hp + n); }
+function hurtPlayer(n) { S.hp = Math.max(1, S.hp - n); }
+
+// 事件
+function triggerEvent() {
+  const ev = EVENTS[Math.floor(Math.random() * EVENTS.length)];
+  const choices = ev.choices.map(ch => ({
+    title: ch.label,
+    desc: ch.detail,
+    action: () => {
+      if (ch.cost && S.gold < ch.cost) {
+        log('灵石不足');
+        return;
+      }
+      if (ch.cost) S.gold -= ch.cost;
+      hideModal();
+      ch.run();
+      saveGame();
+      showScreen('mapScreen');
+      renderMap();
+    }
+  }));
+  showModal(ev.title, ev.desc, choices);
+}
+
+// 商店
+function openShop() {
+  const shopItems = [];
+  const cards = shuffle([...Object.values(CARDS)]).slice(0, 3);
+  cards.forEach(c => shopItems.push({
+    type: 'card',
+    title: `${c.name}（${c.cost}灵气）`,
+    desc: c.desc,
+    price: 35 + c.cost * 10,
+    effect: () => { S.deck.push(clone(c)); }
+  }));
+  shopItems.push({
+    type: 'heal',
+    title: '回春丹',
+    desc: '回复 20 点气血',
+    price: 30,
+    effect: () => { healPlayer(20); }
+  });
+  const relic = pickRandomRelic();
+  if (relic) {
+    shopItems.push({
+      type: 'relic',
+      title: `法宝：${relic.name}`,
+      desc: relic.desc,
+      price: 70,
+      effect: () => { S.relics.push(relic); }
+    });
+  }
+
+  const choices = shopItems.map(item => ({
+    title: item.title,
+    desc: item.desc,
+    price: `${item.price} 灵石`,
+    action: () => {
+      if (S.gold < item.price) {
+        log('灵石不足');
+        return;
+      }
+      S.gold -= item.price;
+      item.effect();
+      saveGame();
+      hideModal();
+      openShop();
+    }
+  }));
+  choices.push({
+    title: '离开商店',
+    desc: '继续赶路',
+    action: () => {
+      hideModal();
+      saveGame();
+      showScreen('mapScreen');
+      renderMap();
+    }
+  });
+  showModal('妖市商店', `你当前有 ${S.gold} 灵石，可购买物品。`, choices);
+}
+
+// 存档
+function saveGame() {
+  if (!S) return;
+  try {
+    localStorage.setItem('taixu_save_v2', JSON.stringify(S));
+  } catch (e) {}
+}
+function loadGame() {
+  const raw = localStorage.getItem('taixu_save_v2');
+  if (!raw) return false;
+  try {
+    S = JSON.parse(raw);
+    S.over = false;
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+// 弹窗
 function showModal(title, sub, choices) {
   document.getElementById('modalTitle').textContent = title;
   document.getElementById('modalSub').textContent = sub;
@@ -762,7 +1422,7 @@ function showModal(title, sub, choices) {
   choices.forEach(c => {
     const div = document.createElement('div');
     div.className = 'choice';
-    div.innerHTML = `<div class="cname">${c.title}</div><div class="cdesc">${c.desc}</div>`;
+    div.innerHTML = `<div class="cname">${c.title}</div><div class="cdesc">${c.desc}</div>${c.price ? `<div class="price">${c.price}</div>` : ''}`;
     div.onclick = c.action;
     box.appendChild(div);
   });
@@ -772,8 +1432,20 @@ function hideModal() {
   document.getElementById('overlay').classList.remove('show');
 }
 
+function openDeckView() {
+  if (!S) return;
+  const cards = S.deck.map(c => `${c.name}（${c.cost}）：${c.desc}`).join('<br>');
+  showModal('当前牌组', '战斗外只展示已拥有功法。', [
+    { title:'牌组列表', desc: S.deck.length + ' 张牌', action: () => {} },
+    { title:'关闭', desc:'返回战斗', action: () => hideModal() }
+  ]);
+  document.getElementById('modalSub').innerHTML = cards;
+}
+
+// UI 渲染
 function log(msg) {
-  document.getElementById('log').textContent = msg;
+  const el = document.getElementById('log');
+  if (el) el.textContent = msg;
 }
 
 function shake() {
@@ -789,23 +1461,107 @@ function flashEnemy() {
   void art.offsetWidth;
   art.classList.add('enemy-hit');
 }
+function playerFlashHit() {
+  const art = document.getElementById('playerArt');
+  art.classList.remove('player-hit');
+  void art.offsetWidth;
+  art.classList.add('player-hit');
+}
+function playerShieldPop() {
+  const art = document.getElementById('playerArt');
+  art.classList.remove('shield-pop');
+  void art.offsetWidth;
+  art.classList.add('shield-pop');
+}
+function redVignette() {
+  const el = document.getElementById('vignetteRed');
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 220);
+}
+
+function showBanner(text) {
+  const el = document.getElementById('turnBanner');
+  el.textContent = text;
+  el.classList.remove('show');
+  void el.offsetWidth;
+  el.classList.add('show');
+}
 
 function floatText(anchorId, text, color) {
   const anchor = document.getElementById(anchorId);
+  const stage = document.getElementById('battleStage');
   const rect = anchor.getBoundingClientRect();
-  const gameRect = document.getElementById('gameRoot').getBoundingClientRect();
+  const stageRect = stage.getBoundingClientRect();
   const el = document.createElement('div');
   el.className = 'float';
   el.textContent = text;
   el.style.color = color;
-  el.style.left = (rect.left - gameRect.left + rect.width / 2) + 'px';
-  el.style.top = (rect.top - gameRect.top) + 'px';
-  document.getElementById('gameRoot').appendChild(el);
+  el.style.left = (rect.left - stageRect.left + rect.width / 2) + 'px';
+  el.style.top = (rect.top - stageRect.top) + 'px';
+  stage.appendChild(el);
   setTimeout(() => el.remove(), 850);
 }
 
-function render() {
-  document.getElementById('floor').textContent = S.floor;
+function spawnFx(type, target) {
+  const stage = document.getElementById('battleStage');
+  const layer = document.getElementById('fxLayer');
+  if (!stage || !layer) return;
+
+  const targetEl = target === 'enemy' ? document.getElementById('enemyArt') : document.getElementById('playerArt');
+  const tr = targetEl.getBoundingClientRect();
+  const sr = stage.getBoundingClientRect();
+  const x = tr.left - sr.left + tr.width / 2;
+  const y = tr.top - sr.top + tr.height / 2;
+
+  const el = document.createElement('div');
+  if (type === 'slash') {
+    el.className = 'slash-fx';
+    el.style.left = (x - 100) + 'px';
+    el.style.top = (y - 40) + 'px';
+  } else if (type === 'slashHeavy') {
+    el.className = 'slash-fx';
+    el.style.left = (x - 110) + 'px';
+    el.style.top = (y - 50) + 'px';
+    el.style.borderTopWidth = '6px';
+    el.style.width = '220px';
+  } else if (type === 'enemySlash') {
+    el.className = 'slash-fx';
+    el.style.left = (x - 80) + 'px';
+    el.style.top = (y - 40) + 'px';
+    el.style.borderTopColor = '#ff6b5a';
+    el.style.transform = 'rotate(28deg) scaleX(0)';
+  } else if (type === 'shield') {
+    el.className = 'shield-fx';
+    el.style.left = (x - 85) + 'px';
+    el.style.top = (y - 85) + 'px';
+  } else if (type === 'poison') {
+    el.className = 'poison-fx';
+    el.style.left = (x - 80) + 'px';
+    el.style.top = (y - 60) + 'px';
+  } else if (type === 'bleed') {
+    el.className = 'bleed-fx';
+    el.style.left = (x - 60) + 'px';
+    el.style.top = (y - 60) + 'px';
+  } else if (type === 'thunder') {
+    // 用简单闪电视觉：亮白光柱
+    el.className = 'slash-fx';
+    el.style.borderTopColor = '#fff2b0';
+    el.style.left = (x - 80) + 'px';
+    el.style.top = (y - 120) + 'px';
+    el.style.width = '160px';
+    el.style.transform = 'rotate(80deg) scaleX(0)';
+  } else {
+    el.className = 'slash-fx';
+    el.style.left = (x - 80) + 'px';
+    el.style.top = (y - 40) + 'px';
+    el.style.borderTopColor = '#d8b45a';
+  }
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 650);
+}
+
+function renderBattle() {
+  document.getElementById('floor').textContent = S.currentLayer + 1;
   document.getElementById('turn').textContent = S.turn;
   document.getElementById('drawCount').textContent = S.drawPile.length;
   document.getElementById('discardCount').textContent = S.discardPile.length;
@@ -816,7 +1572,7 @@ function render() {
   document.getElementById('playerHpText').textContent = `${S.hp} / ${S.maxHp}`;
   document.getElementById('blockText').textContent = S.block;
 
-  const relicsEl = document.getElementById('relics');
+  const relicsEl = document.getElementById('battleRelics');
   relicsEl.textContent = S.relics.length
     ? '法宝：' + S.relics.map(r => `【${r.name}】`).join(' ')
     : '法宝：无';
@@ -863,7 +1619,9 @@ function render() {
   });
 }
 
-newRun();
+// 初始化
+document.getElementById('homeScreen').classList.add('active');
+refreshHome();
 </script>
 </body>
 </html>
