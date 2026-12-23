@@ -3,218 +3,374 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>太虚游戏展厅</title>
+<title>鲸鱼的游戏集</title>
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   :root {
-    --bg: #0a0d0b;
-    --panel: rgba(20, 26, 21, 0.92);
-    --gold: #c99a3b;
-    --red: #a83232;
-    --jade: #5b8a72;
-    --paper: #e8dcc0;
-    --border: rgba(201,154,59,0.35);
+    --bg: #06080c;
+    --panel: rgba(15, 20, 28, 0.72);
+    --line: rgba(160, 190, 230, 0.16);
+    --line-hi: rgba(120, 210, 255, 0.55);
+    --text: #e8eef7;
+    --muted: #8b98ab;
+    --accent: #7fd1ff;
+    --gold: #d8b470;
   }
   html, body { min-height: 100%; }
   body {
-    font-family: "KaiTi", "STKaiti", "Microsoft YaHei", serif;
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, sans-serif;
     background:
-      radial-gradient(circle at 50% 0%, #1a2620 0%, #080b09 72%),
-      repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0 1px, transparent 1px 3px);
-    color: var(--paper);
+      radial-gradient(circle at 50% -10%, #142338 0%, #090d14 45%, #05070a 100%);
+    color: var(--text);
     min-height: 100vh;
-    padding: 28px 18px 60px;
     overflow-x: hidden;
+    perspective: 1200px;
   }
 
-  /* 顶部标题 */
-  .header {
-    max-width: 1080px;
-    margin: 0 auto 34px;
-    text-align: center;
+  /* 极简网格背景 */
+  .bg-grid {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(127, 209, 255, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(127, 209, 255, 0.045) 1px, transparent 1px);
+    background-size: 54px 54px;
+    mask-image: radial-gradient(circle at 50% 30%, black 20%, transparent 78%);
+    -webkit-mask-image: radial-gradient(circle at 50% 30%, black 20%, transparent 78%);
+    pointer-events: none;
+    z-index: 0;
+  }
+  /* 跟随鼠标的冷光 */
+  .cursor-glow {
+    position: fixed;
+    width: 520px;
+    height: 520px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(110, 190, 255, 0.12) 0%, transparent 68%);
+    pointer-events: none;
+    z-index: 1;
+    transform: translate(-50%, -50%);
+    transition: opacity 0.3s;
+  }
+
+  .wrap {
     position: relative;
-    padding-bottom: 20px;
-    border-bottom: 1px solid rgba(201,154,59,0.22);
-  }
-  .seal {
-    width: 54px; height: 54px; margin: 0 auto 14px;
-    border: 2px solid var(--red);
-    color: var(--red);
-    border-radius: 6px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 18px; font-weight: bold; letter-spacing: 2px;
-    transform: rotate(-5deg);
-    background: rgba(168,50,50,0.06);
-    box-shadow: 0 0 18px rgba(168,50,50,0.25);
-  }
-  h1 {
-    font-size: clamp(30px, 5vw, 48px);
-    letter-spacing: 8px;
-    color: var(--gold);
-    text-shadow: 0 0 20px rgba(201,154,59,0.35), 0 3px 0 rgba(0,0,0,0.6);
-    margin-bottom: 10px;
-  }
-  .header p {
-    color: #a79c80;
-    font-size: 14px;
-    letter-spacing: 3px;
-  }
-
-  /* 游戏展厅网格 */
-  .showroom {
+    z-index: 2;
     max-width: 1080px;
     margin: 0 auto;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
-    gap: 24px;
+    padding: 40px 22px 70px;
   }
-  .game-card {
-    position: relative;
-    background: var(--panel);
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    overflow: hidden;
-    transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
-    display: flex;
-    flex-direction: column;
-    min-height: 310px;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.5);
-  }
-  .game-card:hover {
-    transform: translateY(-8px);
-    border-color: var(--gold);
-    box-shadow: 0 18px 46px rgba(0,0,0,0.7), 0 0 30px rgba(201,154,59,0.18);
-  }
-  .game-cover {
-    height: 150px;
+
+  /* 顶部：头像 + 标题 */
+  .hero {
     display: flex;
     align-items: center;
-    justify-content: center;
-    font-size: 64px;
+    gap: 22px;
+    padding-bottom: 26px;
+    margin-bottom: 36px;
+    border-bottom: 1px solid var(--line);
     position: relative;
-    overflow: hidden;
-    border-bottom: 1px solid rgba(201,154,59,0.18);
   }
-  .game-cover.taixu {
-    background:
-      radial-gradient(circle at 50% 45%, rgba(91,138,114,0.35), rgba(10,14,11,0.95) 75%),
-      repeating-linear-gradient(45deg, rgba(255,255,255,0.02) 0 8px, transparent 8px 16px);
+  .avatar-3d {
+    width: 84px;
+    height: 84px;
+    border-radius: 22px;
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateY(-14deg) rotateX(6deg);
+    transition: transform 0.18s ease-out;
+    flex-shrink: 0;
+    cursor: pointer;
   }
-  .game-cover.empty {
-    background: rgba(255,255,255,0.02);
-    color: #5a6358;
-    font-size: 40px;
+  .avatar-3d img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 22px;
+    border: 1px solid rgba(127,209,255,0.45);
+    box-shadow:
+      0 14px 34px rgba(0,0,0,0.65),
+      0 0 28px rgba(80, 170, 255, 0.18);
+    display: block;
+  }
+  .avatar-3d::after {
+    content: "";
+    position: absolute;
+    inset: 6px;
+    border-radius: 16px;
+    border: 1px solid rgba(255,255,255,0.14);
+    pointer-events: none;
+  }
+  .hero-text h1 {
+    font-size: clamp(26px, 4vw, 40px);
+    font-weight: 700;
     letter-spacing: 4px;
-    border-style: dashed;
+    background: linear-gradient(90deg, #ffffff, #a9d6ff 60%, #d8b470);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 18px rgba(110,190,255,0.22));
+    margin-bottom: 8px;
   }
-  .game-cover::after {
+  .hero-text p {
+    color: var(--muted);
+    font-size: 13px;
+    letter-spacing: 2px;
+  }
+
+  /* 游戏列表 */
+  .games {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+    gap: 26px;
+  }
+
+  .game-card {
+    position: relative;
+    background: linear-gradient(165deg, rgba(22, 30, 42, 0.82), rgba(9, 13, 19, 0.92));
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 370px;
+    transform-style: preserve-3d;
+    transition: transform 0.18s ease-out, border-color 0.25s, box-shadow 0.25s;
+    box-shadow: 0 18px 40px rgba(0,0,0,0.5);
+    will-change: transform;
+  }
+  .game-card::before {
     content: "";
     position: absolute;
     inset: 0;
-    box-shadow: inset 0 0 40px rgba(0,0,0,0.6);
+    border-radius: 16px;
+    background: linear-gradient(120deg, transparent 32%, rgba(160,220,255,0.08), transparent 68%);
+    transform: translateX(-100%);
+    transition: transform 0.7s;
     pointer-events: none;
+    z-index: 3;
   }
-  .game-info {
-    padding: 18px 18px 16px;
-    flex: 1;
+  .game-card:hover {
+    border-color: var(--line-hi);
+    box-shadow: 0 26px 60px rgba(0,0,0,0.7), 0 0 36px rgba(100, 190, 255, 0.14);
+  }
+  .game-card:hover::before { transform: translateX(100%); }
+
+  /* 封面：极简 SVG 视觉，不放红中 */
+  .cover {
+    height: 168px;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 1px solid var(--line);
+    background:
+      radial-gradient(circle at 50% 45%, rgba(70, 120, 170, 0.28), rgba(8, 12, 18, 0.96) 72%);
+  }
+  .cover svg { width: 100%; height: 100%; display: block; }
+  .cover .glyph {
+    position: absolute;
+    font-size: 54px;
+    font-weight: 700;
+    color: rgba(232, 242, 255, 0.9);
+    text-shadow: 0 0 26px rgba(120,200,255,0.5);
+    letter-spacing: 6px;
+    transform: translateZ(30px);
+  }
+
+  .info {
+    padding: 20px 20px 18px;
     display: flex;
     flex-direction: column;
+    flex: 1;
+    transform: translateZ(24px);
   }
-  .game-info h2 {
-    font-size: 20px;
-    color: #f1e4c4;
+  .info h2 {
+    font-size: 19px;
     letter-spacing: 2px;
+    color: #f2f7ff;
     margin-bottom: 8px;
   }
-  .game-info p {
+  .info p {
     font-size: 13px;
-    color: #b4a98d;
-    line-height: 1.65;
+    line-height: 1.68;
+    color: #98a7bc;
     flex: 1;
   }
   .tags {
     display: flex;
-    gap: 6px;
+    gap: 7px;
     flex-wrap: wrap;
-    margin: 12px 0 14px;
+    margin: 14px 0 16px;
   }
   .tag {
     font-size: 11px;
-    padding: 3px 8px;
-    border-radius: 3px;
-    background: rgba(201,154,59,0.12);
-    color: #d8b45a;
-    border: 1px solid rgba(201,154,59,0.3);
+    padding: 3px 9px;
+    border-radius: 999px;
+    color: #a9cbe8;
+    border: 1px solid rgba(127,209,255,0.25);
+    background: rgba(127,209,255,0.06);
+    letter-spacing: 1px;
   }
-  .play-btn {
-    display: block;
+  .play {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
     width: 100%;
-    padding: 11px 0;
-    text-align: center;
+    padding: 12px 0;
+    border-radius: 10px;
     text-decoration: none;
-    font-weight: bold;
+    color: #06101c;
+    font-weight: 700;
     letter-spacing: 2px;
     font-size: 14px;
-    color: #1b1205;
-    background: linear-gradient(180deg, #c99a3b, #8a611e);
-    border: 1px solid rgba(201,154,59,0.5);
-    border-radius: 5px;
-    transition: filter 0.15s, transform 0.15s;
+    background: linear-gradient(90deg, #9bd8ff, #d8b470);
+    box-shadow: 0 0 22px rgba(120, 190, 255, 0.22);
+    transition: transform 0.15s, box-shadow 0.2s, filter 0.2s;
   }
-  .play-btn:hover { filter: brightness(1.15); transform: translateY(-2px); }
+  .play:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.08);
+    box-shadow: 0 8px 28px rgba(120, 190, 255, 0.35);
+  }
+
+  /* 占位卡片 */
+  .game-card.placeholder {
+    opacity: 0.55;
+    border-style: dashed;
+  }
+  .game-card.placeholder .cover {
+    background: rgba(255,255,255,0.02);
+  }
+  .game-card.placeholder .glyph {
+    color: #5d6b7e;
+    text-shadow: none;
+    font-size: 42px;
+  }
+  .game-card.placeholder .play {
+    background: rgba(255,255,255,0.06);
+    color: #7c8b9f;
+    box-shadow: none;
+    pointer-events: none;
+  }
 
   .footer {
-    max-width: 1080px;
-    margin: 46px auto 0;
+    margin-top: 52px;
     text-align: center;
     font-size: 12px;
-    color: #6d6656;
+    color: #526071;
     letter-spacing: 2px;
   }
 
-  @media (max-width: 560px) {
-    .showroom { grid-template-columns: 1fr; }
-    h1 { letter-spacing: 5px; }
+  @media (max-width: 620px) {
+    .hero { flex-direction: column; align-items: flex-start; }
+    .avatar-3d { width: 70px; height: 70px; }
   }
 </style>
 </head>
 <body>
-  <div class="header">
-    <div class="seal">展厅</div>
-    <h1>太虚游戏展厅</h1>
-    <p>点选一门进入游玩 · 可随时退出返回</p>
-  </div>
+  <div class="bg-grid"></div>
+  <div class="cursor-glow" id="cursorGlow"></div>
 
-  <div class="showroom">
-    <!-- 游戏 1 -->
-    <div class="game-card">
-      <div class="game-cover taixu">🀄</div>
-      <div class="game-info">
-        <h2>太虚牌境</h2>
-        <p>修仙卡牌肉鸽。随机树状回廊、小怪/精英/事件/商店/BOSS，构筑功法与法宝，步步为营。</p>
-        <div class="tags">
-          <span class="tag">肉鸽</span>
-          <span class="tag">卡牌</span>
-          <span class="tag">修仙</span>
-        </div>
-        <a class="play-btn" href="taixu.html">进入游戏</a>
+  <div class="wrap">
+    <div class="hero">
+      <div class="avatar-3d" id="avatar3d">
+        <!-- 这里放你的头像图片，把文件名改成你上传的名字，比如 avatar.jpg -->
+        <img src="avatar.jpg" alt="头像" onerror="this.style.display='none';this.parentNode.innerHTML='<div style=\'width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:34px;border-radius:22px;border:1px solid rgba(127,209,255,0.45);background:rgba(20,30,45,0.9)\'>🐳</div>'">
+      </div>
+      <div class="hero-text">
+        <h1>鲸鱼的游戏集</h1>
+        <p>WHALE'S ARCADE · 选择一款进入游玩</p>
       </div>
     </div>
 
-    <!-- 以后新游戏照这个加 -->
-    <div class="game-card">
-      <div class="game-cover empty">敬请期待</div>
-      <div class="game-info">
-        <h2>更多游戏</h2>
-        <p>后续新作会陆续摆上展厅，点开即玩。</p>
-        <div class="tags">
-          <span class="tag">待开发</span>
+    <div class="games">
+      <!-- 游戏 1：太虚牌境 -->
+      <div class="game-card tilt">
+        <div class="cover">
+          <svg viewBox="0 0 400 170" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#1b2c40"/>
+                <stop offset="100%" stop-color="#080c12"/>
+              </linearGradient>
+              <radialGradient id="g2" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="rgba(127,209,255,0.35)"/>
+                <stop offset="100%" stop-color="rgba(127,209,255,0)"/>
+              </radialGradient>
+            </defs>
+            <rect width="400" height="170" fill="url(#g1)"/>
+            <circle cx="200" cy="85" r="70" fill="url(#g2)"/>
+            <circle cx="200" cy="85" r="46" fill="none" stroke="rgba(127,209,255,0.35)" stroke-width="1"/>
+            <circle cx="200" cy="85" r="62" fill="none" stroke="rgba(216,180,112,0.22)" stroke-width="1" stroke-dasharray="4 6"/>
+            <path d="M200 32 L212 85 L200 138 L188 85 Z" fill="rgba(232,242,255,0.12)" stroke="rgba(232,242,255,0.45)" stroke-width="1"/>
+            <line x1="120" y1="85" x2="280" y2="85" stroke="rgba(127,209,255,0.25)" stroke-width="1"/>
+          </svg>
+          <div class="glyph">太虚</div>
         </div>
-        <a class="play-btn" href="#" onclick="return false;">即将开放</a>
+        <div class="info">
+          <h2>太虚牌境</h2>
+          <p>修仙卡牌肉鸽。随机树状回廊、小怪精英事件商店与 BOSS，构筑功法与法宝，步步为营。</p>
+          <div class="tags">
+            <span class="tag">卡牌肉鸽</span>
+            <span class="tag">修仙</span>
+            <span class="tag">自动存档</span>
+          </div>
+          <a class="play" href="taixu.html">进入游戏 →</a>
+        </div>
+      </div>
+
+      <!-- 占位：以后再加游戏就复制这一块 -->
+      <div class="game-card placeholder tilt">
+        <div class="cover">
+          <div class="glyph">待 续</div>
+        </div>
+        <div class="info">
+          <h2>新游戏位</h2>
+          <p>后续新作会陆续加入游戏集，点开即玩，随时可以退出返回大厅。</p>
+          <div class="tags">
+            <span class="tag">开发中</span>
+          </div>
+          <a class="play" href="#" onclick="return false;">敬请期待</a>
+        </div>
       </div>
     </div>
+
+    <div class="footer">WHALE'S ARCADE · 静态托管于 GitHub Pages</div>
   </div>
 
-  <div class="footer">太虚游戏展厅 · 单文件静态托管</div>
+<script>
+  // 鼠标光晕
+  const glow = document.getElementById('cursorGlow');
+  document.addEventListener('mousemove', e => {
+    glow.style.left = e.clientX + 'px';
+    glow.style.top = e.clientY + 'px';
+  });
+
+  // 3D 头像跟随倾斜
+  const avatar = document.getElementById('avatar3d');
+  document.addEventListener('mousemove', e => {
+    const rx = (window.innerHeight / 2 - e.clientY) / 55;
+    const ry = (e.clientX - window.innerWidth / 2) / 55;
+    avatar.style.transform = `rotateX(${Math.max(-10, Math.min(10, rx))}deg) rotateY(${Math.max(-16, Math.min(16, ry))}deg)`;
+  });
+
+  // 卡片 3D 倾斜
+  document.querySelectorAll('.tilt').forEach(card => {
+    card.addEventListener('mousemove', e => {
+      const r = card.getBoundingClientRect();
+      const x = e.clientX - r.left;
+      const y = e.clientY - r.top;
+      const rx = ((r.height / 2 - y) / r.height) * 14;
+      const ry = ((x - r.width / 2) / r.width) * 14;
+      card.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
+    });
+    card.addEventListener('mouseleave', () => {
+      card.style.transform = 'rotateX(0) rotateY(0) translateY(0)';
+    });
+  });
+</script>
 </body>
 </html>
