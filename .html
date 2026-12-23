@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>霓虹牌局 · Neon Deck</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --cyan: #00f0ff;
+    --pink: #ff2d95;
+    --purple: #9d4dff;
+    --gold: #ffd166;
+    --bg: #070913;
+    --panel: rgba(18, 24, 52, 0.85);
+  }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: radial-gradient(circle at 50% 20%, #12183a 0%, #070913 70%);
+    color: #e8ecff;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    overflow-x: hidden;
+    user-select: none;
+  }
+  .game {
+    width: 100%;
+    max-width: 960px;
+    background: rgba(10, 14, 32, 0.9);
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    border-radius: 16px;
+    box-shadow: 0 0 50px rgba(0, 150, 255, 0.15);
+    padding: 18px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* 顶部状态栏 */
+  .topbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid rgba(0, 240, 255, 0.15);
+    flex-wrap: wrap;
+  }
+  .title {
+    font-weight: 900;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-shadow: 0 0 12px rgba(0, 240, 255, 0.6);
+  }
+  .stats {
+    display: flex;
+    gap: 18px;
+    font-size: 13px;
+    color: #9fb0d8;
+    flex-wrap: wrap;
+  }
+  .stats b { color: #fff; }
+
+  /* 战场 */
+  .battlefield {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 16px 0;
+  }
+  .panel {
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 14px;
+    border: 1px solid rgba(157, 77, 255, 0.25);
+    position: relative;
+  }
+  .panel h3 {
+    font-size: 13px;
+    color: #8ea0cc;
+    letter-spacing: 2px;
+    margin-bottom: 10px;
+  }
+
+  /* 血条 */
+  .hpbar {
+    height: 14px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+  .hpfill {
+    height: 100%;
+    background: linear-gradient(90deg, #00f0ff, #9d4dff);
+    transition: width 0.25s;
+  }
+  .enemy .hpfill {
+    background: linear-gradient(90deg, #ff2d95, #ff6b6b);
+  }
+  .num {
+    font-size: 14px;
+    color: #dbe4ff;
+    margin-bottom: 8px;
+  }
+
+  /* 敌人意图 */
+  .intent {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    background: rgba(255, 45, 149, 0.18);
+    color: #ff8ec6;
+    border: 1px solid rgba(255, 45, 149, 0.35);
+  }
+
+  /* 手牌区 */
+  .hand-wrap {
+    margin-top: 8px;
+  }
+  .hand {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    min-height: 150px;
+    align-items: flex-end;
+  }
+  .card {
+    width: 130px;
+    min-height: 140px;
+    border-radius: 10px;
+    padding: 10px;
+    background: linear-gradient(160deg, rgba(30, 40, 80, 0.95), rgba(12, 16, 36, 0.95));
+    border: 1px solid rgba(0, 240, 255, 0.35);
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .card:hover {
+    transform: translateY(-10px);
+    border-color: var(--cyan);
+    box-shadow: 0 10px 26px rgba(0, 240, 255, 0.25);
+  }
+  .card.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    transform: none;
+  }
+  .card .cost {
+    position: absolute;
+    top: -8px;
+    left: -8px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--cyan);
+    color: #061018;
+    font-weight: 900;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 10px var(--cyan);
+  }
+  .card .cname {
+    font-size: 14px;
+    font-weight: bold;
+    color: #fff;
+    margin-top: 6px;
+  }
+  .card .cdesc {
+    font-size: 12px;
+    color: #9fb0d8;
+    line-height: 1.45;
+    margin-top: 6px;
+  }
+  .card.attack { border-color: rgba(255, 45, 149, 0.55); }
+  .card.attack .cost { background: var(--pink); box-shadow: 0 0 10px var(--pink); }
+  .card.skill { border-color: rgba(157, 77, 255, 0.6); }
+  .card.skill .cost { background: var(--purple); box-shadow: 0 0 10px var(--purple); }
+
+  /* 操作栏 */
+  .actions {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .energy {
+    font-size: 16px;
+    font-weight: bold;
+    color: var(--cyan);
+    text-shadow: 0 0 10px rgba(0, 240, 255, 0.5);
+  }
+  button {
+    padding: 10px 22px;
+    border-radius: 8px;
+    border: none;
+    font-weight: bold;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+  }
+  button:hover { transform: translateY(-2px); }
+  .end-turn {
+    background: linear-gradient(90deg, var(--cyan), var(--purple));
+    color: #061018;
+    box-shadow: 0 0 20px rgba(0, 240, 255, 0.35);
+  }
+
+  /* 弹窗 / 奖励 */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(4, 6, 16, 0.88);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    padding: 20px;
+  }
+  .overlay.show { display: flex; }
+  .modal {
+    background: #101632;
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    border-radius: 14px;
+    padding: 24px;
+    max-width: 620px;
+    width: 100%;
+    text-align: center;
+    box-shadow: 0 0 50px rgba(0, 240, 255, 0.2);
+  }
+  .modal h2 {
+    color: var(--gold);
+    letter-spacing: 2px;
+    margin-bottom: 12px;
+  }
+  .modal p {
+    color: #9fb0d8;
+    font-size: 14px;
+    margin-bottom: 18px;
+  }
+  .reward-list {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+  }
+  .reward-card {
+    width: 140px;
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    border-radius: 10px;
+    padding: 12px;
+    background: rgba(20, 28, 60, 0.9);
+    cursor: pointer;
+    transition: transform 0.15s, border-color 0.15s;
+  }
+  .reward-card:hover {
+    transform: translateY(-6px);
+    border-color: var(--gold);
+  }
+  .reward-card .cname { color: #fff; font-weight: bold; margin-bottom: 6px; }
+  .reward-card .cdesc { color: #9fb0d8; font-size: 12px; line-height: 1.4; }
+
+  .log {
+    font-size: 12px;
+    color: #8ea0cc;
+    min-height: 20px;
+    margin-top: 8px;
+  }
+
+  @media (max-width: 640px) {
+    .battlefield { grid-template-columns: 1fr; }
+    .card { width: 110px; min-height: 128px; }
+  }
+</style>
+</head>
+<body>
+<div class="game">
+  <div class="topbar">
+    <div class="title">NEON DECK</div>
+    <div class="stats">
+      <div>层数 <b id="floor">1</b></div>
+      <div>回合 <b id="turn">1</b></div>
+      <div>牌库 <b id="drawCount">0</b></div>
+      <div>弃牌 <b id="discardCount">0</b></div>
+    </div>
+  </div>
+
+  <div class="battlefield">
+    <div class="panel enemy">
+      <h3>敌人</h3>
+      <div class="num" id="enemyName">霓虹裂片</div>
+      <div class="hpbar"><div class="hpfill" id="enemyHp" style="width:100%"></div></div>
+      <div class="num">HP: <b id="enemyHpText">30 / 30</b></div>
+      <div class="intent" id="enemyIntent">意图：攻击 6</div>
+    </div>
+    <div class="panel">
+      <h3>你的状态</h3>
+      <div class="hpbar"><div class="hpfill" id="playerHp" style="width:100%"></div></div>
+      <div class="num">HP: <b id="playerHpText">60 / 60</b></div>
+      <div class="num" id="blockText">护甲：0</div>
+    </div>
+  </div>
+
+  <div class="hand-wrap">
+    <h3 style="font-size:13px;color:#8ea0cc;letter-spacing:2px;margin-bottom:8px;">手牌</h3>
+    <div class="hand" id="hand"></div>
+  </div>
+
+  <div class="actions">
+    <div class="energy">能量：<span id="energy">3</span> / 3</div>
+    <button class="end-turn" onclick="endTurn()">结束回合</button>
+  </div>
+  <div class="log" id="log">点击卡牌打出，注意敌人意图。</div>
+</div>
+
+<!-- 奖励弹窗 -->
+<div class="overlay" id="rewardOverlay">
+  <div class="modal">
+    <h2 id="rewardTitle">战斗胜利</h2>
+    <p id="rewardSub">选择一张牌加入你的牌组</p>
+    <div class="reward-list" id="rewardList"></div>
+  </div>
+</div>
+
+<script>
+const CARD_POOL = [
+  { id: 'strike', name: '霓虹斩', type: 'attack', cost: 1, dmg: 6, desc: '造成 6 点伤害' },
+  { id: 'heavy', name: '过载重击', type: 'attack', cost: 2, dmg: 12, desc: '造成 12 点伤害' },
+  { id: 'guard', name: '相位护盾', type: 'skill', cost: 1, block: 6, desc: '获得 6 点护甲' },
+  { id: 'drain', name: '噬能刺', type: 'attack', cost: 1, dmg: 4, block: 4, desc: '造成 4 伤害，获得 4 护甲' },
+  { id: 'burst', name: '星爆', type: 'attack', cost: 2, dmg: 9, block: 3, desc: '造成 9 伤害，获得 3 护甲' }
+];
+
+const ENEMY_POOL = [
+  { name: '霓虹裂片', hp: 26, moves: [ { type:'attack', val:6 }, { type:'attack', val:8 }, { type:'defend', val:5 } ] },
+  { name: '幽蓝守卫', hp: 34, moves: [ { type:'attack', val:9 }, { type:'defend', val:7 }, { type:'attack', val:11 } ] },
+  { name: '虚空猎手', hp: 42, moves: [ { type:'attack', val:11 }, { type:'attack', val:13 }, { type:'defend', val:8 } ] }
+];
+
+let state = {
+  floor: 1,
+  turn: 1,
+  energy: 3,
+  maxEnergy: 3,
+  playerHp: 60,
+  maxPlayerHp: 60,
+  block: 0,
+  deck: [],
+  drawPile: [],
+  hand: [],
+  discardPile: [],
+  enemy: null,
+  enemyMoveIdx: 0,
+  battleOver: false
+};
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function cloneCard(c) { return { ...c, uid: Math.random().toString(36).slice(2) }; }
+
+function initRun() {
+  state.floor = 1;
+  state.playerHp = state.maxPlayerHp = 60;
+  state.deck = shuffle([
+    cloneCard(CARD_POOL[0]), cloneCard(CARD_POOL[0]), cloneCard(CARD_POOL[0]),
+    cloneCard(CARD_POOL[2]), cloneCard(CARD_POOL[2]),
+    cloneCard(CARD_POOL[3])
+  ]);
+  startFloor();
+}
+
+function startFloor() {
+  state.turn = 1;
+  state.block = 0;
+  state.discardPile = [];
+  state.drawPile = shuffle([...state.deck]);
+  state.hand = [];
+  const idx = Math.min(state.floor - 1, ENEMY_POOL.length - 1);
+  const base = ENEMY_POOL[idx];
+  state.enemy = {
+    ...base,
+    maxHp: base.hp + (state.floor - 1) * 6,
+    hp: base.hp + (state.floor - 1) * 6,
+    moveIdx: 0
+  };
+  state.enemy.hp = state.enemy.maxHp;
+  state.battleOver = false;
+  drawCards(5);
+  state.energy = state.maxEnergy;
+  updateUI();
+  log('第 ' + state.floor + ' 层：' + state.enemy.name + ' 出现了！');
+}
+
+function drawCards(n) {
+  for (let i = 0; i < n; i++) {
+    if (state.drawPile.length === 0) {
+      if (state.discardPile.length === 0) break;
+      state.drawPile = shuffle([...state.discardPile]);
+      state.discardPile = [];
+      log('弃牌堆洗回牌库');
+    }
+    state.hand.push(state.drawPile.pop());
+  }
+}
+
+function playCard(uid) {
+  if (state.battleOver) return;
+  const idx = state.hand.findIndex(c => c.uid === uid);
+  if (idx === -1) return;
+  const card = state.hand[idx];
+  if (card.cost > state.energy) {
+    log('能量不足！');
+    return;
+  }
+  state.energy -= card.cost;
+  state.hand.splice(idx, 1);
+
+  if (card.dmg) {
+    state.enemy.hp -= card.dmg;
+    log(`打出【${card.name}】，对敌人造成 ${card.dmg} 伤害。`);
+  }
+  if (card.block) {
+    state.block += card.block;
+    log(`获得 ${card.block} 点护甲。`);
+  }
+  state.discardPile.push(card);
+
+  if (state.enemy.hp <= 0) {
+    state.enemy.hp = 0;
+    updateUI();
+    onVictory();
+    return;
+  }
+  updateUI();
+}
+
+function endTurn() {
+  if (state.battleOver) return;
+  state.discardPile.push(...state.hand);
+  state.hand = [];
+
+  // 敌人行动
+  const move = state.enemy.moves[state.enemy.moveIdx % state.enemy.moves.length];
+  state.enemy.moveIdx++;
+
+  if (move.type === 'attack') {
+    let dmg = move.val;
+    if (state.block > 0) {
+      const absorbed = Math.min(state.block, dmg);
+      state.block -= absorbed;
+      dmg -= absorbed;
+    }
+    state.playerHp -= dmg;
+    log(`敌人攻击，造成 ${dmg} 点伤害。`);
+    if (state.playerHp <= 0) {
+      state.playerHp = 0;
+      updateUI();
+      onDefeat();
+      return;
+    }
+  } else if (move.type === 'defend') {
+    log(`敌人进入防御姿态。`);
+  }
+
+  state.turn++;
+  state.block = 0;
+  state.energy = state.maxEnergy;
+  drawCards(5);
+  updateUI();
+}
+
+function onVictory() {
+  state.battleOver = true;
+  log('战斗胜利！');
+  const rewards = shuffle([...CARD_POOL]).slice(0, 3);
+  const list = document.getElementById('rewardList');
+  list.innerHTML = '';
+  rewards.forEach(c => {
+    const div = document.createElement('div');
+    div.className = 'reward-card';
+    div.innerHTML = `<div class="cname">${c.name}</div><div class="cdesc">${c.desc}</div>`;
+    div.onclick = () => {
+      state.deck.push(cloneCard(c));
+      document.getElementById('rewardOverlay').classList.remove('show');
+      state.floor++;
+      if (state.floor > 5) {
+        alert('你通关了 5 层！霓虹牌局因你而闪耀。');
+        initRun();
+      } else {
+        state.maxPlayerHp += 5;
+        state.playerHp = Math.min(state.playerHp + 12, state.maxPlayerHp);
+        startFloor();
+      }
+    };
+    list.appendChild(div);
+  });
+  document.getElementById('rewardOverlay').classList.add('show');
+}
+
+function onDefeat() {
+  state.battleOver = true;
+  log('你倒下了…… 点击结束回合重新开始？');
+  setTimeout(() => {
+    if (confirm('你倒下了，要重新开始一局吗？')) {
+      initRun();
+    }
+  }, 100);
+}
+
+function log(msg) {
+  document.getElementById('log').textContent = msg;
+}
+
+function updateUI() {
+  document.getElementById('floor').textContent = state.floor;
+  document.getElementById('turn').textContent = state.turn;
+  document.getElementById('drawCount').textContent = state.drawPile.length;
+  document.getElementById('discardCount').textContent = state.discardPile.length;
+  document.getElementById('energy').textContent = state.energy;
+
+  document.getElementById('playerHp').style.width = (state.playerHp / state.maxPlayerHp * 100) + '%';
+  document.getElementById('playerHpText').textContent = `${state.playerHp} / ${state.maxPlayerHp}`;
+  document.getElementById('blockText').textContent = `护甲：${state.block}`;
+
+  if (state.enemy) {
+    document.getElementById('enemyName').textContent = state.enemy.name;
+    document.getElementById('enemyHp').style.width = (state.enemy.hp / state.enemy.maxHp * 100) + '%';
+    document.getElementById('enemyHpText').textContent = `${state.enemy.hp} / ${state.enemy.maxHp}`;
+    const nextMove = state.enemy.moves[state.enemy.moveIdx % state.enemy.moves.length];
+    document.getElementById('enemyIntent').textContent =
+      nextMove.type === 'attack' ? `意图：攻击 ${nextMove.val}` : `意图：防御 +${nextMove.val}`;
+  }
+
+  const handEl = document.getElementById('hand');
+  handEl.innerHTML = '';
+  state.hand.forEach(card => {
+    const el = document.createElement('div');
+    el.className = `card ${card.type}` + (card.cost > state.energy ? ' disabled' : '');
+    el.innerHTML = `
+      <div class="cost">${card.cost}</div>
+      <div class="cname">${card.name}</div>
+      <div class="cdesc">${card.desc}</div>
+    `;
+    el.onclick = () => playCard(card.uid);
+    handEl.appendChild(el);
+  });
+}
+
+initRun();
+</script>
+</body>
+</html>
