@@ -1,39 +1,39 @@
-
+<!DOCTYPE html>
 <html lang="zh-CN">
-<头部>
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<标题>霓虹牌局 · Neon Deck</标题>
-<样式>
+<title>霓虹牌局 · Neon Deck</title>
+<style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  :根 {
-    --青色: #00f0ff;
-    --粉色: #ff2d95;
-    --紫色: #9d4dff;
+  :root {
+    --cyan: #00f0ff;
+    --pink: #ff2d95;
+    --purple: #9d4dff;
     --gold: #ffd166;
     --bg: #070913;
     --panel: rgba(18, 24, 52, 0.85);
   }
   body {
-    font-family: "微软雅黑", "苹方简", 无衬线字体;
-    背景: 径向渐变(圆形 位于 50% 20%, #12183a 0%, #070913 70%);
-    颜色：#e8ecff;
-    最小高度: 100视口高度;
-    显示: flex;
+    font-family: "Microsoft YaHei", "PingFang SC", sans-serif;
+    background: radial-gradient(circle at 50% 20%, #12183a 0%, #070913 70%);
+    color: #e8ecff;
+    min-height: 100vh;
+    display: flex;
     align-items: center;
     justify-content: center;
-    内边距: 14px;
+    padding: 14px;
     overflow-x: hidden;
     user-select: none;
   }
-  .游戏 {
+  .game {
     width: 100%;
     max-width: 960px;
     background: rgba(10, 14, 32, 0.9);
     border: 1px solid rgba(0, 240, 255, 0.25);
     border-radius: 16px;
     box-shadow: 0 0 50px rgba(0, 150, 255, 0.15);
-    内边距: 18px;
+    padding: 18px;
     position: relative;
     overflow: hidden;
   }
